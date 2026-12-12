@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>A&amp;K Chat</title>
+  <meta name="application-name" content="A&K Chat" />
+  <meta name="description" content="A&K Chat — Fast, private messaging web application" />
+  <meta name="theme-color" content="#ec4899" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-app: #f3f4f6;
+      --bg-panel: #ffffff;
+      --bg-chat: #efeae2;
+      --bg-header: #fdf2f8;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --border-color: #f3e8ff;
+      --bubble-me: #fbcfe8;
+      --bubble-them: #ffffff;
+      --accent: #ec4899;
+      --accent-dark: #db2777;
+    }
+    html.dark {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-chat: #0b141a;
+      --bg-header: #1e1b2e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --bubble-me: #831843;
+      --bubble-them: #1e293b;
+      --accent: #f472b6;
+      --accent-dark: #ec4899;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .panel-bg { background-color: var(--bg-panel); }
+    .header-bg { background-color: var(--bg-header); }
+    .chat-bg {
+      background-color: var(--bg-chat);
+      background-image: radial-gradient(rgba(236, 72, 153, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .border-theme { border-color: var(--border-color); }
+    .text-muted-theme { color: var(--text-muted); }
+    .bubble-me { background-color: var(--bubble-me); color: var(--text-main); }
+    .bubble-them { background-color: var(--bubble-them); color: var(--text-main); }
+    .scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(236, 72, 153, 0.35); border-radius: 9999px; }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.15); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .pulse-ring { animation: pulseRing 1.8s infinite; }
+  </style>
+</head>
+<body class="flex flex-col h-full w-full">
+
+  <!-- App Shell -->
+  <div id="app" class="flex flex-col md:flex-row h-full w-full max-w-6xl mx-auto md:my-2 md:h-[calc(100dvh-16px)] md:rounded-2xl md:shadow-2xl overflow-hidden border border-theme panel-bg">
+
+    <!-- Sidebar / Chat List View -->
+    <aside id="sidebarView" class="w-full md:w-[380px] lg:w-[410px] flex flex-col h-full border-e border-theme panel-bg shrink-0">
+      
+      <!-- Top Brand & Controls Bar -->
+      <header class="header-bg px-3 py-2.5 border-b border-theme flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Pink Gemstone A&K Logo -->
+          <div class="w-10 h-10 shrink-0 drop-shadow-sm">
+            <svg viewBox="0 0 64 64" class="w-full h-full" aria-label="A&K Logo">
+              <defs>
+                <linearGradient id="gemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f9a8d4"/>
+                  <stop offset="45%" stop-color="#ec4899"/>
+                  <stop offset="100%" stop-color="#be185d"/>
+                </linearGradient>
+                <linearGradient id="gemFacet" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0.05"/>
+                </linearGradient>
+              </defs>
+              <polygon points="18,8 46,8 58,24 32,58 6,24" fill="url(#gemGrad)" stroke="#fbcfe8" stroke-width="2"/>
+              <polygon points="18,8 46,8 38,24 26,24" fill="url(#gemFacet)"/>
+              <polygon points="6,24 26,24 32,58" fill="#db2777" fill-opacity="0.35"/>
+              <polygon points="58,24 38,24 32,58" fill="#9d174d" fill-opacity="0.35"/>
+              <line x1="6" y1="24" x2="58" y2="24" stroke="#fdf2f8" stroke-opacity="0.5" stroke-width="1"/>
+              <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="900" font-size="14" letter-spacing="0.5">A&amp;K</text>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-extrabold text-base tracking-tight truncate text-pink-600 dark:text-pink-400">A&amp;K Chat</h1>
+              <span id="stealthBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 text-white font-semibold"></span>
+            </div>
+            <p id="activeAccountLabel" class="text-[11px] text-muted-theme truncate"></p>
+          </div>
+        </div>
+
+        <!-- Right Controls: Language, Moon, 3-Dots -->
+        <div class="flex items-center gap-1 shrink-0 relative">
+          <button id="langToggleBtn" type="button" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-pink-100 text-pink-700 hover:bg-pink-200 dark:bg-pink-900/40 dark:text-pink-300 transition">EN</button>
+          
+          <button id="darkModeBtn" type="button" class="p-2 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-700 text-pink-600 dark:text-pink-300 transition" title="Theme">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+
+          <button id="threeDotsBtn" type="button" class="p-2 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-700 text-pink-600 dark:text-pink-300 transition" title="Menu">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+          </button>
+
+          <!-- 3-Dots Dropdown Menu (6 Ordered Options) -->
+          <div id="threeDotsMenu" class="hidden absolute top-11 end-0 w-64 rounded-xl shadow-xl border border-theme panel-bg z-50 py-1.5 text-sm">
+            <button data-menu="pc" type="button" class="w-full text-start px-3.5 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700/70 flex items-center gap-2.5 transition">
+              <span class="text-pink-500">💻</span><span class="menu-text-pc truncate"></span>
+            </button>
+            <button data-menu="qr" type="button" class="w-full text-start px-3.5 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700/70 flex items-center gap-2.5 transition">
+              <span class="text-pink-500">📱</span><span class="menu-text-qr truncate"></span>
+            </button>
+            <button data-menu="sendnum" type="button" class="w-full text-start px-3.5 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700/70 flex items-center gap-2.5 transition">
+              <span class="text-pink-500">🪪</span><span class="menu-text-sendnum truncate"></span>
+            </button>
+            <button data-menu="addacc" type="button" class="w-full text-start px-3.5 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700/70 flex items-center gap-2.5 transition">
+              <span class="text-pink-500">➕</span><span class="menu-text-addacc truncate"></span>
+            </button>
+            <button data-menu="switchacc" type="button" class="w-full text-start px-3.5 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700/70 flex items-center gap-2.5 transition">
+              <span class="text-pink-500">🔄</span><span class="menu-text-switchacc truncate"></span>
+            </button>
+            <button data-menu="sms" type="button" class="w-full text-start px-3.5 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700/70 flex items-center gap-2.5 transition border-t border-theme mt-1 pt-2.5">
+              <span class="text-pink-500">💬</span><span class="menu-text-sms truncate"></span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Compact Dashboard Strip (All, Unread, Online Now, Appear Invisible) -->
+      <div class="px-2.5 py-2 border-b border-theme grid grid-cols-4 gap-1.5 bg-pink-50/40 dark:bg-slate-800/40 relative">
+        <button data-filter="all" type="button" class="dash-btn px-1.5 py-1.5 rounded-lg border border-pink-300 bg-pink-500 text-white text-center transition">
+          <div id="countAll" class="text-xs font-extrabold leading-tight">0</div>
+          <div id="lblAll" class="text-[10px] font-medium truncate"></div>
+        </button>
+        <button data-filter="unread" type="button" class="dash-btn px-1.5 py-1.5 rounded-lg border border-theme panel-bg text-center hover:border-pink-400 transition">
+          <div id="countUnread" class="text-xs font-extrabold text-pink-600 dark:text-pink-400 leading-tight">0</div>
+          <div id="lblUnread" class="text-[10px] text-muted-theme font-medium truncate"></div>
+        </button>
+        <button data-filter="online" type="button" class="dash-btn px-1.5 py-1.5 rounded-lg border border-theme panel-bg text-center hover:border-pink-400 transition">
+          <div id="countOnline" class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 leading-tight">0</div>
+          <div id="lblOnline" class="text-[10px] text-muted-theme font-medium truncate"></div>
+        </button>
+        <button id="stealthMenuBtn" type="button" class="px-1.5 py-1.5 rounded-lg border border-theme panel-bg text-center hover:border-pink-400 transition flex flex-col items-center justify-center">
+          <svg class="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          <div id="lblStealth" class="text-[9.5px] font-semibold leading-tight truncate w-full"></div>
+        </button>
+
+        <!-- Stealth Options Popover -->
+        <div id="stealthPopover" class="hidden absolute top-14 end-2.5 w-56 rounded-xl shadow-xl border border-theme panel-bg z-40 p-1.5 text-xs">
+          <button id="stealthAllBtn" type="button" class="w-full text-start px-3 py-2 rounded-lg hover:bg-pink-50 dark:hover:bg-slate-700 flex items-center justify-between">
+            <span id="lblStealthAll"></span>
+            <span id="stealthAllCheck" class="text-pink-500 font-bold hidden">✓</span>
+          </button>
+          <button id="stealthPickBtn" type="button" class="w-full text-start px-3 py-2 rounded-lg hover:bg-pink-50 dark:hover:bg-slate-700 flex items-center justify-between">
+            <span id="lblStealthPick"></span>
+            <span class="text-muted-theme">›</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Paste Number Bar -->
+      <div class="p-2.5 border-b border-theme">
+        <div class="relative flex items-center">
+          <svg class="w-4 h-4 text-muted-theme absolute start-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>
+          <input id="searchInput" type="text" class="w-full ps-9 pe-8 py-2 text-xs rounded-xl bg-gray-100 dark:bg-slate-800 border border-transparent focus:border-pink-400 focus:outline-none transition" />
+          <button id="clearSearchBtn" type="button" class="hidden absolute end-2.5 text-muted-theme hover:text-pink-500 text-xs font-bold">✕</button>
+        </div>
+        <button id="startNewNumberBtn" type="button" class="hidden mt-2 w-full py-2 px-3 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-bold flex items-center justify-center gap-2 transition shadow-sm">
+          <span>💬</span>
+          <span id="startNewNumberText"></span>
+        </button>
+      </div>
+
+      <!-- Chats List -->
+      <div id="chatList" class="flex-1 overflow-y-auto scrollbar-thin divide-y divide-gray-100 dark:divide-slate-800"></div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main id="chatView" class="hidden md:flex flex-1 flex-col h-full panel-bg relative">
+      
+      <!-- Empty State -->
+      <div id="emptyChatState" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div class="w-20 h-20 mb-4 opacity-90">
+          <svg viewBox="0 0 64 64" class="w-full h-full">
+            <polygon points="18,8 46,8 58,24 32,58 6,24" fill="#ec4899" stroke="#fbcfe8" stroke-width="2"/>
+            <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="900" font-size="14">A&amp;K</text>
+          </svg>
+        </div>
+        <h2 id="emptyTitle" class="text-lg font-bold mb-1"></h2>
+        <p id="emptySub" class="text-xs text-muted-theme max-w-xs"></p>
+      </div>
+
+      <!-- Active Chat Container -->
+      <div id="activeChatContainer" class="hidden flex-1 flex flex-col h-full">
+        
+        <!-- Chat Header -->
+        <header class="header-bg px-3 py-2.5 border-b border-theme flex items-center justify-between gap-2 relative">
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="backToListBtn" type="button" class="md:hidden p-1.5 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-700 text-pink-600">
+              <svg class="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <div id="chatAvatar" class="w-9 h-9 rounded-full bg-pink-500 text-white font-bold text-sm flex items-center justify-center shrink-0"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h2 id="chatName" class="font-bold text-sm truncate"></h2>
+                <span id="chatBlockedTag" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-bold"></span>
+                <span id="chatHiddenTag" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-slate-700 text-white font-bold"></span>
+              </div>
+              <p id="chatStatus" class="text-[11px] text-muted-theme truncate"></p>
+            </div>
+          </div>
+
+          <!-- Chat Header Action Buttons: Call, Camera, Contact -->
+          <div class="flex items-center gap-1 shrink-0 relative">
+            <!-- Call Dropdown Button -->
+            <button id="callMenuBtn" type="button" class="p-2 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-700 text-pink-600 dark:text-pink-400 transition" title="Call">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </button>
+            <!-- Camera Studio Button -->
+            <button id="cameraStudioBtn" type="button" class="p-2 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-700 text-pink-600 dark:text-pink-400 transition" title="Camera">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </button>
+            <!-- Contact Actions Button -->
+            <button id="contactMenuBtn" type="button" class="p-2 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-700 text-pink-600 dark:text-pink-400 transition" title="Contact">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            </button>
+
+            <!-- Call 3-Options Dropdown -->
+            <div id="callDropdown" class="hidden absolute top-11 end-16 w-48 rounded-xl shadow-xl border border-theme panel-bg z-40 py-1 text-xs">
+              <button data-call="regular" type="button" class="w-full text-start px-3 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                <span>📞</span><span id="lblCallRegular"></span>
+              </button>
+              <button data-call="free" type="button" class="w-full text-start px-3 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                <span>🌐</span><span id="lblCallFree"></span>
+              </button>
+              <button data-call="video" type="button" class="w-full text-start px-3 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                <span>🎥</span><span id="lblCallVideo"></span>
+              </button>
+            </div>
+
+            <!-- Contact 4-Options Dropdown -->
+            <div id="contactDropdown" class="hidden absolute top-11 end-0 w-52 rounded-xl shadow-xl border border-theme panel-bg z-40 py-1 text-xs">
+              <button data-contact="add" type="button" class="w-full text-start px-3 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                <span>➕</span><span id="lblContactAdd"></span>
+              </button>
+              <button data-contact="edit" type="button" class="w-full text-start px-3 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                <span>✏️</span><span id="lblContactEdit"></span>
+              </button>
+              <button data-contact="share" type="button" class="w-full text-start px-3 py-2.5 hover:bg-pink-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                <span>📤</span><span id="lblContactShare"></span>
+              </button>
+              <button data-contact="block" type="button" class="w-full text-start px-3 py-2.5 hover:bg-red-50 dark:hover:bg-red-900/30 text-red-600 flex items-center gap-2 border-t border-theme">
+                <span>🚫</span><span id="lblContactBlock"></span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Unsaved Contact Quick Banner -->
+        <div id="unsavedBanner" class="hidden px-3 py-2 bg-pink-50 dark:bg-pink-950/40 border-b border-theme flex items-center justify-between gap-2 text-xs">
+          <span id="unsavedBannerText" class="text-pink-800 dark:text-pink-200 font-medium"></span>
+          <button id="unsavedSaveBtn" type="button" class="px-2.5 py-1 rounded-lg bg-pink-500 text-white font-bold hover:bg-pink-600 transition shrink-0"></button>
+        </div>
+
+        <!-- Messages Feed -->
+        <div id="messagesFeed" class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-2.5 chat-bg"></div>
+
+        <!-- Blocked Notice or Input Bar -->
+        <div id="blockedBar" class="hidden p-3 text-center text-xs bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-t border-theme flex items-center justify-center gap-3">
+          <span id="blockedBarText"></span>
+          <button id="unblockQuickBtn" type="button" class="px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold"></button>
+        </div>
+
+        <form id="messageForm" class="p-2.5 border-t border-theme panel-bg flex items-center gap-2">
+          <button id="chatCameraQuickBtn" type="button" class="p-2 rounded-full hover:bg-pink-100 dark:hover:bg-slate-700 text-pink-500 transition shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </button>
+          <input id="messageInput" type="text" autocomplete="off" class="flex-1 px-3.5 py-2 text-sm rounded-full bg-gray-100 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-pink-400" />
+          <button type="submit" class="p-2.5 rounded-full bg-pink-500 hover:bg-pink-600 text-white transition shrink-0 shadow-sm">
+            <svg class="w-4 h-4 rtl:rotate-180" fill="currentColor" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- Reusable Modal Backdrop -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div id="modalBox" class="w-full max-w-md rounded-2xl panel-bg border border-theme shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
+      <div class="header-bg px-4 py-3 border-b border-theme flex items-center justify-between">
+        <h3 id="modalTitle" class="font-bold text-sm text-pink-600 dark:text-pink-400"></h3>
+        <button id="modalCloseBtn" type="button" class="p-1 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-700 text-muted-theme font-bold">✕</button>
+      </div>
+      <div id="modalBody" class="p-4 overflow-y-auto scrollbar-thin text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg z-[60] transition"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'ak_chat_state_v1';
+
+      const i18n = {
+        ar: {
+          dir: 'rtl',
+          langBtn: 'EN',
+          all: 'الكل',
+          unread: 'غير مقروء',
+          online: 'متصل الآن',
+          stealth: 'ظهور كمتخفي',
+          stealthAll: 'متخفي للكل',
+          stealthPick: 'متخفي لرقم معين',
+          searchPlaceholder: 'ابحث أو الصق أي رقم هاتف...',
+          startChatWith: 'بدء محادثة جديدة مع',
+          emptyTitle: 'مرحباً بك في A&K Chat',
+          emptySub: 'اختر محادثة من القائمة أو الصق أي رقم في خانة البحث لبدء الدردشة فوراً.',
+          msgPlaceholder: 'اكتب رسالتك هنا...',
+          callRegular: 'مكالمة عادية',
+          callFree: 'مكالمة مجانية',
+          callVideo: 'مكالمة فيديو',
+          contactAdd: 'إضافة رقم المتحدث',
+          contactEdit: 'تعديل الاسم / الرقم',
+          contactShare: 'مشاركة بطاقة المتحدث',
+          contactBlock: 'حظر المتحدث',
+          contactUnblock: 'إلغاء الحظر',
+          unsavedText: 'هذا الرقم غير مسجل في جهات الاتصال',
+          saveNow: 'حفظ الرقم',
+          blockedText: 'تم حظر هذا المتحدث ولا يمكنك إرسال رسائل.',
+          unblockBtn: 'إلغاء الحظر',
+          blockedTag: 'محظور',
+          hiddenTag: 'متخفي',
+          onlineStatus: 'متصل الآن',
+          offlineStatus: 'غير متصل',
+          invisibleStatus: 'تظهر له كمتخفي',
+          menuPc: 'مشاركة التطبيق على جهاز كمبيوتر',
+          menuQr: 'مشاركة الباركود لصديق',
+          menuSendNum: 'إرسال رقمي لشخص ما',
+          menuAddAcc: 'إضافة رقم واتساب آخر',
+          menuSwitchAcc: 'التبديل بين الحسابات',
+          menuSms: 'إرسال رسالة نصية',
+          smsNoCredit: 'لا يوجد رصيد كافي يرجى الشحن وإعادة المحاولة',
+          smsSent: 'تم إرسال الرسالة النصية بنجاح!',
+          smsBalance: 'الرصيد المتاح',
+          smsTopUp: 'شحن رصيد تجريبي (+50)',
+          smsTo: 'رقم المستلم',
+          smsMsg: 'نص الرسالة',
+          smsSendBtn: 'إرسال SMS',
+          camTitle: 'استوديو الكاميرا',
+          camFilterTab: 'فيلتر',
+          camNoFilterTab: 'بدون فيلتر',
+          camCapture: 'التقاط وإرسال في الدردشة',
+          save: 'حفظ',
+          cancel: 'إلغاء',
+          nameLabel: 'الاسم',
+          phoneLabel: 'رقم الهاتف',
+          addAccDesc: 'يمكنك إضافة أكثر من 5 أرقام مختلفة والتبديل بينها في نفس التطبيق.',
+          addedToast: 'تمت الإضافة بنجاح',
+          switchedToast: 'تم التبديل إلى الحساب',
+          copiedToast: 'تم النسخ إلى الحافظة',
+          callActive: 'جاري الاتصال...',
+          endCall: 'إنهاء المكالمة',
+          stealthPickTitle: 'اختر المحادثات للظهور كمتخفي لها',
+          pcScanDesc: 'وجّه الكاميرا نحو رمز QR على شاشة الكمبيوتر لربط التطبيق.',
+          qrShareDesc: 'اطلب من صديقك مسح هذا الكود لإضافتك فوراً.',
+          sendNumDesc: 'اختر محادثة لإرسال رقمك الحالي إليها:',
+          sentMyNumber: 'بطاقة رقمي:',
+          sentContactCard: 'بطاقة جهة اتصال:',
+          sentPhoto: 'صورة من الكاميرا',
+          accountCount: 'حسابات مفعلة'
+        },
+        en: {
+          dir: 'ltr',
+          langBtn: 'ع',
+          all: 'All',
+          unread: 'Unread',
+          online: 'Online',
+          stealth: 'Invisible',
+          stealthAll: 'Invisible to All',
+          stealthPick: 'Invisible to Contact',
+          searchPlaceholder: 'Search or paste any phone number...',
+          startChatWith: 'Start new chat with',
+          emptyTitle: 'Welcome to A&K Chat',
+          emptySub: 'Select a conversation or paste any phone number in search to start chatting.',
+          msgPlaceholder: 'Type a message...',
+          callRegular: 'Regular Call',
+          callFree: 'Free Call',
+          callVideo: 'Video Call',
+          contactAdd: 'Add Speaker Number',
+          contactEdit: 'Edit Name / Number',
+          contactShare: 'Share Contact Card',
+          contactBlock: 'Block Contact',
+          contactUnblock: 'Unblock Contact',
+          unsavedText: 'This number is not saved in your contacts',
+          saveNow: 'Save Number',
+          blockedText: 'This contact is blocked. Unblock to send messages.',
+          unblockBtn: 'Unblock',
+          blockedTag: 'Blocked',
+          hiddenTag: 'Invisible',
+          onlineStatus: 'Online now',
+          offlineStatus: 'Offline',
+          invisibleStatus: 'You appear invisible',
+          menuPc: 'Share App on PC (Scan)',
+          menuQr: 'Share Barcode to Friend',
+          menuSendNum: 'Send My Number',
+          menuAddAcc: 'Add Another WhatsApp Number',
+          menuSwitchAcc: 'Switch Accounts',
+          menuSms: 'Send Text Message (SMS)',
+          smsNoCredit: 'Insufficient balance, please recharge and try again',
+          smsSent: 'SMS sent successfully!',
+          smsBalance: 'Available Balance',
+          smsTopUp: 'Top-up Demo (+50)',
+          smsTo: 'Recipient Number',
+          smsMsg: 'Message Text',
+          smsSendBtn: 'Send SMS',
+          camTitle: 'Camera Studio',
+          camFilterTab: 'Filter',
+          camNoFilterTab: 'No Filter',
+          camCapture: 'Capture & Send to Chat',
+          save: 'Save',
+          cancel: 'Cancel',
+          nameLabel: 'Name',
+          phoneLabel: 'Phone Number',
+          addAccDesc: 'You can add 5+ different numbers and switch between them anytime.',
+          addedToast: 'Added successfully',
+          switchedToast: 'Switched to account',
+          copiedToast: 'Copied to clipboard',
+          callActive: 'Calling...',
+          endCall: 'End Call',
+          stealthPickTitle: 'Select chats to appear invisible to',
+          pcScanDesc: 'Point your camera at the QR code on your PC screen to link.',
+          qrShareDesc: 'Ask your friend to scan this code to connect instantly.',
+          sendNumDesc: 'Choose a chat to send your current number:',
+          sentMyNumber: 'My Number Card:',
+          sentContactCard: 'Contact Card:',
+          sentPhoto: 'Camera Photo',
+          accountCount: 'active accounts'
+        }
+      };
+
+      const defaultState = {
+        lang: 'ar',
+        dark: false,
+        filter: 'all',
+        stealthAll: false,
+        hiddenIds: [],
+        activeChatId: 'c1',
+        smsBalance: 0,
+        activeAccountIdx: 0,
+        accounts: [
+          { label: 'الرقم الأساسي', phone: '+20 100 555 0101' },
+          { label: 'العمل', phone: '+20 111 222 0202' }
+        ],
+        chats: [
+          {
+            id: 'c1',
+            name: 'كريم أحمد',
+            phone: '+20 101 234 5678',
+            saved: true,
+            online: true,
+            unread: 2,
+            blocked: false,
+            messages: [
+              { from: 'them', text: 'أهلاً! جربت تطبيق A&K الجديد؟', time: '10:15' },
+              { from: 'them', text: 'شعار الجوهرة البينك شكله ممتاز جداً 💎', time: '10:16' }
+            ]
+          },
+          {
+            id: 'c2',
+            name: '+20 109 482 3150',
+            phone: '+20 109 482 3150',
+            saved: false,
+            online: true,
+            unread: 1,
+            blocked: false,
+            messages: [
+              { from: 'them', text: 'السلام عليكم، ده رقمي الجديد.', time: '09:40' }
+            ]
+          },
+          {
+            id: 'c3',
+            name: 'أميرة محمد',
+            phone: '+20 122 876 5432',
+            saved: true,
+            online: false,
+            unread: 0,
+            blocked: false,
+            messages: [
+              { from: 'me', text: 'تمام هبعتلك الصورة بالفيلتر دلوقتي.', time: 'أمس' }
+            ]
+          },
+          {
+            id: 'c4',
+            name: 'عمر خالد',
+            phone: '+20 155 333 9988',
+            saved: true,
+            online: true,
+            unread: 0,
+            blocked: false,
+            messages: [
+              { from: 'them', text: 'جاهز لمكالمة الفيديو؟', time: 'أمس' }
+            ]
+          }
+        ]
+      };
+
+      let state = loadState();
+      let cameraStream = null;
+      let currentFilterMode = 'filter';
+      let selectedFilterCss = 'saturate(1.4) hue-rotate(-15deg) brightness(1.06)';
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function t(key) {
+        return i18n[state.lang][key] || key;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function closeAllMenus() {
+        document.getElementById('threeDotsMenu').classList.add('hidden');
+        document.getElementById('stealthPopover').classList.add('hidden');
+        document.getElementById('callDropdown').classList.add('hidden');
+        document.getElementById('contactDropdown').classList.add('hidden');
+      }
+
+      function openModal(title, htmlContent) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').innerHTML = htmlContent;
+        document.getElementById('modalBackdrop').classList.remove('hidden');
+      }
+
+      function closeModal() {
+        stopCameraStream();
+        document.getElementById('modalBackdrop').classList.add('hidden');
+      }
+
+      function stopCameraStream() {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(tr => tr.stop());
+          cameraStream = null;
+        }
+      }
+
+      function applyThemeAndLang() {
+        const html = document.documentElement;
+        html.lang = state.lang;
+        html.dir = t('dir');
+        html.classList.toggle('dark', !!state.dark);
+
+        document.getElementById('langToggleBtn').textContent = t('langBtn');
+        document.getElementById('lblAll').textContent = t('all');
+        document.getElementById('lblUnread').textContent = t('unread');
+        document.getElementById('lblOnline').textContent = t('online');
+        document.getElementById('lblStealth').textContent = t('stealth');
+        document.getElementById('lblStealthAll').textContent = t('stealthAll');
+        document.getElementById('lblStealthPick').textContent = t('stealthPick');
+        document.getElementById('searchInput').placeholder = t('searchPlaceholder');
+        document.getElementById('emptyTitle').textContent = t('emptyTitle');
+        document.getElementById('emptySub').textContent = t('emptySub');
+        document.getElementById('messageInput').placeholder = t('msgPlaceholder');
+
+        document.getElementById('lblCallRegular').textContent = t('callRegular');
+        document.getElementById('lblCallFree').textContent = t('callFree');
+        document.getElementById('lblCallVideo').textContent = t('callVideo');
+
+        document.getElementById('lblContactAdd').textContent = t('contactAdd');
+        document.getElementById('lblContactEdit').textContent = t('contactEdit');
+        document.getElementById('lblContactShare').textContent = t('contactShare');
+
+        document.querySelector('.menu-text-pc').textContent = t('menuPc');
+        document.querySelector('.menu-text-qr').textContent = t('menuQr');
+        document.querySelector('.menu-text-sendnum').textContent = t('menuSendNum');
+        document.querySelector('.menu-text-addacc').textContent = t('menuAddAcc');
+        document.querySelector('.menu-text-switchacc').textContent = t('menuSwitchAcc');
+        document.querySelector('.menu-text-sms').textContent = t('menuSms');
+
+        const acc = state.accounts[state.activeAccountIdx] || state.accounts[0];
+        document.getElementById('activeAccountLabel').textContent = `${acc.phone} (${state.accounts.length} ${t('accountCount')})`;
+
+        const stealthBadge = document.getElementById('stealthBadge');
+        if (state.stealthAll) {
+          stealthBadge.textContent = t('hiddenTag');
+          stealthBadge.classList.remove('hidden');
+        } else {
+          stealthBadge.classList.add('hidden');
+        }
+        document.getElementById('stealthAllCheck').classList.toggle('hidden', !state.stealthAll);
+      }
+
+      function renderDashboardCounts() {
+        document.getElementById('countAll').textContent = state.chats.length;
+        document.getElementById('countUnread').textContent = state.chats.filter(c => c.unread > 0).length;
+        document.getElementById('countOnline').textContent = state.chats.filter(c => c.online).length;
+
+        document.querySelectorAll('.dash-btn').forEach(btn => {
+          const active = btn.dataset.filter === state.filter;
+          btn.classList.toggle('bg-pink-500', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('border-pink-400', active);
+          btn.classList.toggle('panel-bg', !active);
+        });
+      }
+
+      function renderChatList() {
+        const q = document.getElementById('searchInput').value.trim();
+        document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
+
+        const listEl = document.getElementById('chatList');
+        const filtered = state.chats.filter(c => {
+          if (state.filter === 'unread' && c.unread === 0) return false;
+          if (state.filter === 'online' && !c.online) return false;
+          if (q) {
+            const normQ = q.replace(/\s+/g, '').toLowerCase();
+            const normName = c.name.replace(/\s+/g, '').toLowerCase();
+            const normPhone = c.phone.replace(/\s+/g, '').toLowerCase();
+            return normName.includes(normQ) || normPhone.includes(normQ);
+          }
+          return true;
+        });
+
+        const newBtn = document.getElementById('startNewNumberBtn');
+        const looksLikePhone = /^[+\d][\d\s-]{4,}$/.test(q);
+        if (q && filtered.length === 0 && looksLikePhone) {
+          newBtn.classList.remove('hidden');
+          document.getElementById('startNewNumberText').textContent = `${t('startChatWith')} ${q}`;
+        } else {
+          newBtn.classList.add('hidden');
+        }
+
+        listEl.innerHTML = filtered.map(c => {
+          const last = c.messages[c.messages.length - 1];
+          const preview = last ? (last.image ? `📷 ${t('sentPhoto')}` : last.text) : '';
+          const isHidden = state.stealthAll || state.hiddenIds.includes(c.id);
+          const activeClass = c.id === state.activeChatId ? 'bg-pink-50 dark:bg-pink-950/30' : '';
+          const initials = c.saved ? c.name.slice(0, 2) : '#';
+          return `
+            <button data-chat-id="${c.id}" type="button" class="w-full text-start px-3 py-2.5 hover:bg-pink-50/70 dark:hover:bg-slate-800/70 flex items-center gap-3 transition ${activeClass}">
+              <div class="relative shrink-0">
+                <div class="w-11 h-11 rounded-full bg-gradient-to-br from-pink-400 to-pink-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">${escapeHtml(initials)}</div>
+                ${c.online ? '<span class="absolute bottom-0 end-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900"></span>' : ''}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-sm truncate">${escapeHtml(c.name)}</span>
+                  <span class="text-[10px] text-muted-theme shrink-0">${last ? escapeHtml(last.time) : ''}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-0.5">
+                  <p class="text-xs text-muted-theme truncate">${escapeHtml(preview)}</p>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${isHidden ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-700 text-white">${t('hiddenTag')}</span>` : ''}
+                    ${c.unread > 0 ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center">${c.unread}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderActiveChat() {
+        const chat = state.chats.find(c => c.id === state.activeChatId);
+        const emptyEl = document.getElementById('emptyChatState');
+        const activeEl = document.getElementById('activeChatContainer');
+
+        if (!chat) {
+          emptyEl.classList.remove('hidden');
+          activeEl.classList.add('hidden');
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        activeEl.classList.remove('hidden');
+
+        document.getElementById('chatAvatar').textContent = chat.saved ? chat.name.slice(0, 2) : '#';
+        document.getElementById('chatName').textContent = chat.name;
+        const isHidden = state.stealthAll || state.hiddenIds.includes(chat.id);
+        document.getElementById('chatBlockedTag').classList.toggle('hidden', !chat.blocked);
+        document.getElementById('chatBlockedTag').textContent = t('blockedTag');
+        document.getElementById('chatHiddenTag').classList.toggle('hidden', !isHidden);
+        document.getElementById('chatHiddenTag').textContent = t('hiddenTag');
+
+        document.getElementById('chatStatus').textContent = isHidden
+          ? t('invisibleStatus')
+          : (chat.online ? t('onlineStatus') : t('offlineStatus'));
+
+        document.getElementById('lblContactBlock').textContent = chat.blocked ? t('contactUnblock') : t('contactBlock');
+
+        const unsavedBanner = document.getElementById('unsavedBanner');
+        if (!chat.saved) {
+          unsavedBanner.classList.remove('hidden');
+          document.getElementById('unsavedBannerText').textContent = t('unsavedText');
+          document.getElementById('unsavedSaveBtn').textContent = t('saveNow');
+        } else {
+          unsavedBanner.classList.add('hidden');
+        }
+
+        document.getElementById('blockedBar').classList.toggle('hidden', !chat.blocked);
+        document.getElementById('blockedBarText').textContent = t('blockedText');
+        document.getElementById('unblockQuickBtn').textContent = t('unblockBtn');
+        document.getElementById('messageForm').classList.toggle('hidden', chat.blocked);
+
+        const feed = document.getElementById('messagesFeed');
+        feed.innerHTML = chat.messages.map(m => {
+          const isMe = m.from === 'me';
+          return `
+            <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+              <div class="max-w-[78%] rounded-2xl px-3.5 py-2 shadow-xs text-sm ${isMe ? 'bubble-me rounded-be-xs' : 'bubble-them rounded-bs-xs'}">
+                ${m.image ? `<img src="${m.image}" alt="Photo" class="rounded-xl mb-1.5 max-h-56 w-auto object-cover" />` : ''}
+                ${m.text ? `<p class="whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</p>` : ''}
+                <div class="text-[10px] text-muted-theme text-end mt-0.5">${escapeHtml(m.time)}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function renderAll() {
+        applyThemeAndLang();
+        renderDashboardCounts();
+        renderChatList();
+        renderActiveChat();
+        saveState();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function nowTime() {
+        const d = new Date();
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      // Event Listeners
+      document.getElementById('langToggleBtn').addEventListener('click', () => {
+        state.lang = state.lang === 'ar' ? 'en' : 'ar';
+        renderAll();
+      });
+
+      document.getElementById('darkModeBtn').addEventListener('click', () => {
+        state.dark = !state.dark;
+        renderAll();
+      });
+
+      document.getElementById('threeDotsBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const m = document.getElementById('threeDotsMenu');
+        const wasHidden = m.classList.contains('hidden');
+        closeAllMenus();
+        if (wasHidden) m.classList.remove('hidden');
+      });
+
+      document.getElementById('stealthMenuBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const p = document.getElementById('stealthPopover');
+        const wasHidden = p.classList.contains('hidden');
+        closeAllMenus();
+        if (wasHidden) p.classList.remove('hidden');
+      });
+
+      document.getElementById('stealthAllBtn').addEventListener('click', () => {
+        state.stealthAll = !state.stealthAll;
+        closeAllMenus();
+        renderAll();
+      });
+
+      document.getElementById('stealthPickBtn').addEventListener('click', () => {
+        closeAllMenus();
+        const listHtml = state.chats.map(c => {
+          const checked = state.hiddenIds.includes(c.id) ? 'checked' : '';
+          return `
+            <label class="flex items-center justify-between p-2.5 rounded-xl hover:bg-pink-50 dark:hover:bg-slate-800 cursor-pointer border border-theme mb-1.5">
+              <div>
+                <div class="font-bold text-xs">${escapeHtml(c.name)}</div>
+                <div class="text-[11px] text-muted-theme">${escapeHtml(c.phone)}</div>
+              </div>
+              <input type="checkbox" data-hide-id="${c.id}" ${checked} class="w-4 h-4 accent-pink-500" />
+            </label>
+          `;
+        }).join('');
+        openModal(t('stealthPickTitle'), `
+          <div>${listHtml}</div>
+          <button id="saveStealthPickBtn" type="button" class="mt-3 w-full py-2 rounded-xl bg-pink-500 text-white font-bold text-xs">${t('save')}</button>
+        `);
+        document.getElementById('saveStealthPickBtn').addEventListener('click', () => {
+          state.hiddenIds = Array.from(document.querySelectorAll('[data-hide-id]:checked')).map(el => el.dataset.hideId);
+          closeModal();
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.dash-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          renderAll();
+        });
+      });
+
+      document.getElementById('searchInput').addEventListener('input', () => {
+        renderChatList();
+      });
+
+      document.getElementById('clearSearchBtn').addEventListener('click', () => {
+        document.getElementById('searchInput').value = '';
+        renderChatList();
+      });
+
+      document.getElementById('startNewNumberBtn').addEventListener('click', () => {
+        const phone = document.getElementById('searchInput').value.trim();
+        if (!phone) return;
+        const newId = 'c_' + Date.now();
+        state.chats.unshift({
+          id: newId,
+          name: phone,
+          phone: phone,
+          saved: false,
+          online: true,
+          unread: 0,
+          blocked: false,
+          messages: []
+        });
+        state.activeChatId = newId;
+        document.getElementById('searchInput').value = '';
+        openMobileChat();
+        renderAll();
+      });
+
+      document.getElementById('chatList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-chat-id]');
+        if (!btn) return;
+        const id = btn.dataset.chatId;
+        const chat = state.chats.find(c => c.id === id);
+        if (chat) chat.unread = 0;
+        state.activeChatId = id;
+        openMobileChat();
+        renderAll();
+      });
+
+      function openMobileChat() {
+        if (window.innerWidth < 768) {
+          document.getElementById('sidebarView').classList.add('hidden');
+          document.getElementById('chatView').classList.remove('hidden');
+          document.getElementById('chatView').classList.add('flex');
+        }
+      }
+
+      document.getElementById('backToListBtn').addEventListener('click', () => {
+        document.getElementById('chatView').classList.add('hidden');
+        document.getElementById('chatView').classList.remove('flex');
+        document.getElementById('sidebarView').classList.remove('hidden');
+      });
+
+      document.getElementById('messageForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('messageInput');
+        const txt = input.value.trim();
+        const chat = state.chats.find(c => c.id === state.activeChatId);
+        if (!txt || !chat || chat.blocked) return;
+        chat.messages.push({ from: 'me', text: txt, time: nowTime() });
+        input.value = '';
+        renderAll();
+      });
+
+      // Call Dropdown
+      document.getElementById('callMenuBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const d = document.getElementById('callDropdown');
+        const wasHidden = d.classList.contains('hidden');
+        closeAllMenus();
+        if (wasHidden) d.classList.remove('hidden');
+      });
+
+      document.getElementById('callDropdown').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-call]');
+        if (!btn) return;
+        const type = btn.dataset.call;
+        const chat = state.chats.find(c => c.id === state.activeChatId);
+        closeAllMenus();
+        const label = type === 'regular' ? t('callRegular') : (type === 'free' ? t('callFree') : t('callVideo'));
+        openModal(label, `
+          <div class="flex flex-col items-center py-6 text-center">
+            <div class="relative w-20 h-20 rounded-full bg-pink-500 text-white font-extrabold text-xl flex items-center justify-center mb-4">
+              <span class="pulse-ring absolute inset-0 rounded-full bg-pink-400"></span>
+              <span>${escapeHtml(chat ? chat.name.slice(0, 2) : 'A&K')}</span>
+            </div>
+            <div class="font-bold text-base">${escapeHtml(chat ? chat.name : '')}</div>
+            <div class="text-xs text-muted-theme mt-1">${label} — ${t('callActive')}</div>
+            <button id="endCallBtn" type="button" class="mt-6 px-6 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md">${t('endCall')}</button>
+          </div>
+        `);
+        document.getElementById('endCallBtn').addEventListener('click', closeModal);
+      });
+
+      // Contact Dropdown
+      document.getElementById('contactMenuBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const d = document.getElementById('contactDropdown');
+        const wasHidden = d.classList.contains('hidden');
+        closeAllMenus();
+        if (wasHidden) d.classList.remove('hidden');
+      });
+
+      function openEditContactModal(isNewSave) {
+        const chat = state.chats.find(c => c.id === state.activeChatId);
+        if (!chat) return;
+        openModal(isNewSave ? t('contactAdd') : t('contactEdit'), `
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">${t('nameLabel')}</label>
+              <input id="editNameInp" type="text" value="${escapeHtml(chat.saved ? chat.name : '')}" class="w-full px-3 py-2 rounded-xl border border-theme bg-transparent text-sm focus:outline-none focus:border-pink-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">${t('phoneLabel')}</label>
+              <input id="editPhoneInp" type="text" value="${escapeHtml(chat.phone)}" class="w-full px-3 py-2 rounded-xl border border-theme bg-transparent text-sm focus:outline-none focus:border-pink-500" />
+            </div>
+            <button id="saveContactModalBtn" type="button" class="w-full py-2.5 rounded-xl bg-pink-500 text-white font-bold text-xs">${t('save')}</button>
+          </div>
+        `);
+        document.getElementById('saveContactModalBtn').addEventListener('click', () => {
+          const newName = document.getElementById('editNameInp').value.trim();
+          const newPhone = document.getElementById('editPhoneInp').value.trim();
+          if (newPhone) chat.phone = newPhone;
+          chat.name = newName || chat.phone;
+          chat.saved = !!newName;
+          closeModal();
+          showToast(t('addedToast'));
+          renderAll();
+        });
+      }
+
+      document.getElementById('unsavedSaveBtn').addEventListener('click', () => openEditContactModal(true));
+
+      document.getElementById('contactDropdown').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-contact]');
+        if (!btn) return;
+        const action = btn.dataset.contact;
+        const chat = state.chats.find(c => c.id === state.activeChatId);
+        closeAllMenus();
+        if (!chat) return;
+        if (action === 'add') openEditContactModal(true);
+        else if (action === 'edit') openEditContactModal(false);
+        else if (action === 'share') {
+          const cardText = `${t('sentContactCard')} ${chat.name} (${chat.phone})`;
+          try { navigator.clipboard.writeText(`${chat.name}: ${chat.phone}`); } catch (err) {}
+          chat.messages.push({ from: 'me', text: cardText, time: nowTime() });
+          showToast(t('copiedToast'));
+          renderAll();
+        } else if (action === 'block') {
+          chat.blocked = !chat.blocked;
+          renderAll();
+        }
+      });
+
+      document.getElementById('unblockQuickBtn').addEventListener('click', () => {
+        const chat = state.chats.find(c => c.id === state.activeChatId);
+        if (chat) {
+          chat.blocked = false;
+          renderAll();
+        }
+      });
+
+      // Camera Studio (Filter vs No Filter)
+      function openCameraStudio() {
+        currentFilterMode = 'filter';
+        openModal(t('camTitle'), `
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <button id="tabFilter" type="button" class="py-2 rounded-xl bg-pink-500 text-white font-bold text-xs">${t('camFilterTab')}</button>
+              <button id="tabNoFilter" type="button" class="py-2 rounded-xl border border-theme font-bold text-xs">${t('camNoFilterTab')}</button>
+            </div>
+            <div class="relative rounded-2xl overflow-hidden bg-slate-900 aspect-[4/3] flex items-center justify-center">
+              <video id="camVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+              <canvas id="camPreviewCanvas" width="400" height="300" class="w-full h-full object-cover"></canvas>
+            </div>
+            <div id="filterSwatches" class="flex items-center gap-2 overflow-x-auto py-1">
+              <button data-css="saturate(1.4) hue-rotate(-15deg) brightness(1.06)" type="button" class="px-3 py-1.5 rounded-lg bg-pink-100 text-pink-700 text-xs font-bold shrink-0">Pink Gem</button>
+              <button data-css="sepia(0.55) contrast(1.1)" type="button" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold shrink-0">Warm</button>
+              <button data-css="grayscale(1) contrast(1.2)" type="button" class="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-800 text-xs font-bold shrink-0">B&amp;W</button>
+              <button data-css="hue-rotate(160deg) saturate(1.3)" type="button" class="px-3 py-1.5 rounded-lg bg-cyan-100 text-cyan-800 text-xs font-bold shrink-0">Cool</button>
+            </div>
+            <button id="camCaptureBtn" type="button" class="w-full py-2.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-xs">${t('camCapture')}</button>
+          </div>
+        `);
+
+        const video = document.getElementById('camVideo');
+        const canvas = document.getElementById('camPreviewCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function drawFallbackScene() {
+          const grad = ctx.createLinearGradient(0, 0, 400, 300);
+          grad.addColorStop(0, '#fbcfe8');
+          grad.addColorStop(1, '#9d174d');
+          ctx.filter = currentFilterMode === 'filter' ? selectedFilterCss : 'none';
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 400, 300);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 26px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText('💎 A&K Camera Studio', 200, 155);
+          ctx.filter = 'none';
+        }
+        drawFallbackScene();
+
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
+            cameraStream = stream;
+            video.srcObject = stream;
+            video.classList.remove('hidden');
+            canvas.classList.add('hidden');
+            video.style.filter = currentFilterMode === 'filter' ? selectedFilterCss : 'none';
+          }).catch(() => {});
+        }
+
+        document.getElementById('tabFilter').addEventListener('click', () => {
+          currentFilterMode = 'filter';
+          document.getElementById('tabFilter').className = 'py-2 rounded-xl bg-pink-500 text-white font-bold text-xs';
+          document.getElementById('tabNoFilter').className = 'py-2 rounded-xl border border-theme font-bold text-xs';
+          document.getElementById('filterSwatches').classList.remove('hidden');
+          video.style.filter = selectedFilterCss;
+          drawFallbackScene();
+        });
+
+        document.getElementById('tabNoFilter').addEventListener('click', () => {
+          currentFilterMode = 'none';
+          document.getElementById('tabNoFilter').className = 'py-2 rounded-xl bg-pink-500 text-white font-bold text-xs';
+          document.getElementById('tabFilter').className = 'py-2 rounded-xl border border-theme font-bold text-xs';
+          document.getElementById('filterSwatches').classList.add('hidden');
+          video.style.filter = 'none';
+          drawFallbackScene();
+        });
+
+        document.getElementById('filterSwatches').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-css]');
+          if (!b) return;
+          selectedFilterCss = b.dataset.css;
+          video.style.filter = selectedFilterCss;
+          drawFallbackScene();
+        });
+
+        document.getElementById('camCaptureBtn').addEventListener('click', () => {
+          if (!video.classList.contains('hidden')) {
+            ctx.filter = currentFilterMode === 'filter' ? selectedFilterCss : 'none';
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            ctx.filter = 'none';
+          } else {
+            drawFallbackScene();
+          }
+          const dataUrl = canvas.toDataURL('image/png');
+          const chat = state.chats.find(c => c.id === state.activeChatId);
+          if (chat && !chat.blocked) {
+            chat.messages.push({ from: 'me', image: dataUrl, text: currentFilterMode === 'filter' ? `✨ ${t('camFilterTab')}` : t('camNoFilterTab'), time: nowTime() });
+          }
+          closeModal();
+          renderAll();
+        });
+      }
+
+      document.getElementById('cameraStudioBtn').addEventListener('click', openCameraStudio);
+      document.getElementById('chatCameraQuickBtn').addEventListener('click', openCameraStudio);
+
+      // 3-Dots Menu Actions
+      document.getElementById('threeDotsMenu').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-menu]');
+        if (!btn) return;
+        const type = btn.dataset.menu;
+        closeAllMenus();
+
+        if (type === 'pc') {
+          openModal(t('menuPc'), `
+            <div class="text-center space-y-3">
+              <div class="w-full aspect-video rounded-xl bg-slate-900 flex items-center justify-center relative overflow-hidden">
+                <video id="pcScanVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+                <div class="w-36 h-36 border-2 border-pink-400 rounded-xl flex items-center justify-center text-pink-300 text-xs font-bold">QR SCANNER</div>
+              </div>
+              <p class="text-xs text-muted-theme">${t('pcScanDesc')}</p>
+            </div>
+          `);
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(s => {
+              cameraStream = s;
+              const v = document.getElementById('pcScanVideo');
+              if (v) { v.srcObject = s; v.classList.remove('hidden'); }
+            }).catch(() => {});
+          }
+        } else if (type === 'qr') {
+          const acc = state.accounts[state.activeAccountIdx] || state.accounts[0];
+          openModal(t('menuQr'), `
+            <div class="text-center space-y-3">
+              <div class="inline-block p-4 rounded-2xl bg-white border-2 border-pink-400">
+                <svg viewBox="0 0 100 100" class="w-36 h-36 mx-auto">
+                  <rect width="100" height="100" fill="#ffffff"/>
+                  <rect x="6" y="6" width="24" height="24" fill="#be185d"/><rect x="11" y="11" width="14" height="14" fill="#fff"/><rect x="15" y="15" width="6" height="6" fill="#be185d"/>
+                  <rect x="70" y="6" width="24" height="24" fill="#be185d"/><rect x="75" y="11" width="14" height="14" fill="#fff"/><rect x="79" y="15" width="6" height="6" fill="#be185d"/>
+                  <rect x="6" y="70" width="24" height="24" fill="#be185d"/><rect x="11" y="75" width="14" height="14" fill="#fff"/><rect x="15" y="79" width="6" height="6" fill="#be185d"/>
+                  <rect x="38" y="12" width="8" height="8" fill="#111"/><rect x="52" y="16" width="10" height="10" fill="#111"/>
+                  <rect x="38" y="38" width="24" height="24" fill="#ec4899"/>
+                  <text x="50" y="54" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">A&amp;K</text>
+                  <rect x="14" y="42" width="12" height="12" fill="#111"/><rect x="72" y="44" width="14" height="10" fill="#111"/>
+                  <rect x="42" y="72" width="14" height="14" fill="#111"/><rect x="68" y="72" width="18" height="18" fill="#111"/>
+                </svg>
+                <div class="mt-2 h-6 bg-[repeating-linear-gradient(90deg,#111_0_2px,#fff_2px_4px)]"></div>
+              </div>
+              <div class="font-bold text-xs">${escapeHtml(acc.phone)}</div>
+              <p class="text-xs text-muted-theme">${t('qrShareDesc')}</p>
+            </div>
+          `);
+        } else if (type === 'sendnum') {
+          const acc = state.accounts[state.activeAccountIdx] || state.accounts[0];
+          const buttons = state.chats.map(c => `
+            <button data-send-to="${c.id}" type="button" class="w-full text-start p-2.5 rounded-xl border border-theme hover:bg-pink-50 dark:hover:bg-slate-800 mb-1.5 flex items-center justify-between">
+              <span class="font-bold text-xs">${escapeHtml(c.name)}</span>
+              <span class="text-[11px] text-muted-theme">${escapeHtml(c.phone)}</span>
+            </button>
+          `).join('');
+          openModal(t('menuSendNum'), `<p class="text-xs text-muted-theme mb-2">${t('sendNumDesc')}</p>${buttons}`);
+          document.getElementById('modalBody').addEventListener('click', (ev) => {
+            const b = ev.target.closest('[data-send-to]');
+            if (!b) return;
+            const target = state.chats.find(c => c.id === b.dataset.sendTo);
+            if (target) {
+              target.messages.push({ from: 'me', text: `${t('sentMyNumber')} ${acc.phone}`, time: nowTime() });
+              state.activeChatId = target.id;
+              closeModal();
+              renderAll();
+            }
+          });
+        } else if (type === 'addacc') {
+          openModal(t('menuAddAcc'), `
+            <p class="text-xs text-muted-theme mb-3">${t('addAccDesc')}</p>
+            <div class="space-y-2.5">
+              <input id="newAccLabel" type="text" placeholder="${t('nameLabel')}" class="w-full px-3 py-2 rounded-xl border border-theme bg-transparent text-sm" />
+              <input id="newAccPhone" type="text" placeholder="${t('phoneLabel')}" class="w-full px-3 py-2 rounded-xl border border-theme bg-transparent text-sm" />
+              <button id="saveNewAccBtn" type="button" class="w-full py-2.5 rounded-xl bg-pink-500 text-white font-bold text-xs">${t('save')}</button>
+            </div>
+          `);
+          document.getElementById('saveNewAccBtn').addEventListener('click', () => {
+            const label = document.getElementById('newAccLabel').value.trim() || `Account ${state.accounts.length + 1}`;
+            const phone = document.getElementById('newAccPhone').value.trim();
+            if (!phone) return;
+            state.accounts.push({ label, phone });
+            state.activeAccountIdx = state.accounts.length - 1;
+            closeModal();
+            showToast(t('addedToast'));
+            renderAll();
+          });
+        } else if (type === 'switchacc') {
+          const list = state.accounts.map((a, idx) => `
+            <button data-acc-idx="${idx}" type="button" class="w-full text-start p-3 rounded-xl border ${idx === state.activeAccountIdx ? 'border-pink-500 bg-pink-50 dark:bg-pink-950/30' : 'border-theme'} mb-2 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-xs">${escapeHtml(a.label)}</div>
+                <div class="text-[11px] text-muted-theme">${escapeHtml(a.phone)}</div>
+              </div>
+              ${idx === state.activeAccountIdx ? '<span class="text-pink-500 font-bold">✓</span>' : ''}
+            </button>
+          `).join('');
+          openModal(t('menuSwitchAcc'), list);
+          document.getElementById('modalBody').addEventListener('click', (ev) => {
+            const b = ev.target.closest('[data-acc-idx]');
+            if (!b) return;
+            state.activeAccountIdx = Number(b.dataset.accIdx);
+            closeModal();
+            showToast(t('switchedToast'));
+            renderAll();
+          });
+        } else if (type === 'sms') {
+          openModal(t('menuSms'), `
+            <div class="space-y-3">
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-pink-50 dark:bg-slate-800 text-xs">
+                <span>${t('smsBalance')}: <strong id="smsBalVal">${state.smsBalance}</strong></span>
+                <button id="topUpSmsBtn" type="button" class="px-2 py-1 rounded-lg bg-pink-500 text-white font-bold text-[11px]">${t('smsTopUp')}</button>
+              </div>
+              <input id="smsToInp" type="text" placeholder="${t('smsTo')}" class="w-full px-3 py-2 rounded-xl border border-theme bg-transparent text-sm" />
+              <textarea id="smsMsgInp" rows="3" placeholder="${t('smsMsg')}" class="w-full px-3 py-2 rounded-xl border border-theme bg-transparent text-sm"></textarea>
+              <div id="smsErrorBox" class="hidden p-2.5 rounded-xl bg-red-100 text-red-700 text-xs font-bold"></div>
+              <button id="sendSmsBtn" type="button" class="w-full py-2.5 rounded-xl bg-pink-500 text-white font-bold text-xs">${t('smsSendBtn')}</button>
+            </div>
+          `);
+          document.getElementById('topUpSmsBtn').addEventListener('click', () => {
+            state.smsBalance += 50;
+            document.getElementById('smsBalVal').textContent = state.smsBalance;
+            document.getElementById('smsErrorBox').classList.add('hidden');
+            saveState();
+          });
+          document.getElementById('sendSmsBtn').addEventListener('click', () => {
+            if (state.smsBalance < 1) {
+              const err = document.getElementById('smsErrorBox');
+              err.textContent = t('smsNoCredit');
+              err.classList.remove('hidden');
+              return;
+            }
+            state.smsBalance -= 1;
+            closeModal();
+            showToast(t('smsSent'));
+            saveState();
+          });
+        }
+      });
+
+      document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modalBackdrop') closeModal();
+      });
+      document.addEventListener('click', closeAllMenus);
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
