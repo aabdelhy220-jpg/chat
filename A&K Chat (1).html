@@ -228,7 +228,9 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'ak_chat_real_state_v3';
+  const STORAGE_KEY = 'ak_chat_real_state_v4';
+  const BUILTIN_SUPABASE_URL = 'https://zovuevacdbtcychhdjkj.supabase.co';
+  const BUILTIN_SUPABASE_KEY = 'sb_publishable_7MzSdvfRP194LlRchtcp_Q_VIkfdDD1';
 
   const defaultState = {
     lang: 'ar',
@@ -239,9 +241,9 @@
     smsBalance: 0,
     stealthMode: 'none', // 'none' | 'all' | 'custom'
     stealthHiddenIds: [],
-    supabaseUrl: '',
-    supabaseKey: '',
-    cloudConnected: false,
+    supabaseUrl: BUILTIN_SUPABASE_URL,
+    supabaseKey: BUILTIN_SUPABASE_KEY,
+    cloudConnected: true,
     autoReplyMode: 'off', // 'off' | 'all' | 'custom'
     autoReplyTargets: [],
     autoReplyRules: [
@@ -269,6 +271,9 @@
           ...parsed,
           myNumber: parsed.myNumber || '',
           accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
+          supabaseUrl: parsed.supabaseUrl || BUILTIN_SUPABASE_URL,
+          supabaseKey: parsed.supabaseKey || BUILTIN_SUPABASE_KEY,
+          cloudConnected: parsed.cloudConnected !== undefined ? parsed.cloudConnected : true,
           chats: Array.isArray(parsed.chats) ? parsed.chats : []
         };
       }
@@ -1063,13 +1068,87 @@
     showToast('تم تثبيت رقمك بنجاح: ' + val);
   });
 
+  async function pollCloudSync() {
+    if (!state.cloudConnected || !state.supabaseUrl || !state.supabaseKey || !state.myNumber) return;
+    const me = normalizePhone(state.myNumber);
+    try {
+      const url = `${state.supabaseUrl.replace(/\/$/, '')}/rest/v1/messages?or=(receiver_phone.eq.${me},sender_phone.eq.${me})&order=created_at.asc`;
+      const res = await fetch(url, {
+        headers: {
+          'apikey': state.supabaseKey,
+          'Authorization': `Bearer ${state.supabaseKey}`
+        }
+      });
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (!Array.isArray(rows)) return;
+
+      let changed = false;
+      const grouped = {};
+      for (const r of rows) {
+        const s = normalizePhone(r.sender_phone);
+        const rec = normalizePhone(r.receiver_phone);
+        const peer = s === me ? rec : s;
+        if (!peer || peer === me) continue;
+        if (!grouped[peer]) grouped[peer] = [];
+        grouped[peer].push({
+          id: String(r.id),
+          from: s,
+          to: rec,
+          text: r.content,
+          time: r.created_at ? new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+        });
+      }
+
+      for (const [peer, msgs] of Object.entries(grouped)) {
+        let chat = state.chats.find(c => normalizePhone(c.phone) === peer);
+        if (!chat) {
+          chat = {
+            id: 'chat_' + peer,
+            phone: peer,
+            name: peer,
+            saved: false,
+            blocked: false,
+            online: true,
+            unread: msgs.filter(m => m.from !== me).length,
+            pin: '',
+            pinnedText: '',
+            messages: msgs
+          };
+          state.chats.unshift(chat);
+          changed = true;
+        } else if (msgs.length !== chat.messages.length) {
+          const prevLen = chat.messages.length;
+          chat.messages = msgs;
+          if (activeChatId !== chat.id) {
+            const addedIncoming = msgs.slice(prevLen).filter(m => m.from !== me).length;
+            chat.unread = (chat.unread || 0) + addedIncoming;
+          }
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        saveState();
+        renderChatList();
+        if (activeChatId) {
+          const active = state.chats.find(c => c.id === activeChatId);
+          if (active) renderMessages(active);
+        }
+      }
+    } catch (e) {}
+  }
+
   // Init
   applyTheme();
   updateHeaderStatus();
   renderChatList();
   if (!state.myNumber) {
     el('onboardingOverlay').classList.remove('hidden');
+  } else {
+    pollCloudSync();
   }
+  setInterval(pollCloudSync, 3500);
 })();
 </script>
 </body>
