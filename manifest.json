@@ -1,0 +1,11 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Ak chat",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "aabdelhy220-jpg.github",
+  "start_url": "/",
+  "theme_color": "#ffffff"
+}
