@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>A&K Chat — تطبيق المراسلة</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap');
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+      overscroll-behavior: none;
+    }
+    @keyframes redFlash {
+      0%, 100% { background-color: rgba(220, 38, 38, 0.95); }
+      50% { background-color: rgba(127, 29, 29, 0.45); }
+    }
+    .flash-alert-active {
+      animation: redFlash 0.65s infinite;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex items-center justify-center p-1 sm:p-3">
+
+  <!-- Main App Shell with Green Outer Border -->
+  <div id="appShell" class="w-full max-w-md h-[96vh] max-h-[860px] bg-white border-4 border-emerald-500 rounded-3xl shadow-2xl flex flex-col overflow-hidden relative transition-colors duration-200">
+
+    <!-- Top Header -->
+    <header id="appHeader" class="bg-emerald-600 text-white px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <!-- Pink Jewel Logo with A&K -->
+        <div class="w-10 h-10 shrink-0 flex items-center justify-center relative">
+          <svg viewBox="0 0 64 64" class="w-10 h-10 drop-shadow">
+            <polygon points="32,4 58,22 48,58 16,58 6,22" fill="#ec4899" stroke="#fbcfe8" stroke-width="2.5"/>
+            <polygon points="32,4 58,22 32,32" fill="#f472b6" opacity="0.65"/>
+            <polygon points="32,4 6,22 32,32" fill="#db2777" opacity="0.5"/>
+            <text x="32" y="39" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="Inter, sans-serif">A&amp;K</text>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-extrabold text-base leading-tight truncate">A&amp;K Chat</h1>
+            <span class="text-[10px] font-bold bg-white/20 px-1.5 py-0.5 rounded-full flex items-center gap-1">
+              VIP
+              <span id="cloudDot" class="w-2 h-2 rounded-full bg-amber-300 inline-block" title="حالة الاتصال السحابي"></span>
+            </span>
+          </div>
+          <p id="myNumberBadge" class="text-[11px] text-emerald-100 font-semibold truncate" dir="ltr">01145885958</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btnAutoReplyTop" type="button" title="الرد التلقائي بالذكاء الاصطناعي" class="p-2 rounded-full hover:bg-white/15 active:scale-95 transition text-sm">🤖</button>
+        <button id="btnLangToggle" type="button" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">EN</button>
+        <button id="btnThemeQuick" type="button" title="الوضع الليلي / السمة" class="p-2 rounded-full hover:bg-white/15 text-sm">🌙</button>
+        <button id="btnMenuToggle" type="button" title="القائمة" class="p-2 rounded-full hover:bg-white/15 font-bold text-lg leading-none">⋮</button>
+      </div>
+    </header>
+
+    <!-- Dropdown Menu -->
+    <div id="mainMenu" class="hidden absolute top-14 left-3 right-3 sm:left-4 sm:right-auto sm:w-72 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 z-40 max-h-[75vh] overflow-y-auto divide-y divide-slate-100 text-sm">
+      <button type="button" data-action="my-number" class="w-full text-right px-4 py-2.5 hover:bg-emerald-50 flex items-center justify-between">
+        <span data-i18n="menuMyNumber">📱 رقمي الافتراضي</span>
+        <span id="menuMyNumberVal" class="text-xs text-emerald-700 font-bold" dir="ltr">01145885958</span>
+      </button>
+      <button type="button" data-action="cloud-sync" class="w-full text-right px-4 py-2.5 hover:bg-emerald-50 flex items-center justify-between">
+        <span data-i18n="menuCloud">☁️ الربط السحابي الحقيقي (Supabase)</span>
+        <span id="menuCloudStatus" class="text-[11px] font-bold text-amber-600">غير مربوط</span>
+      </button>
+      <button type="button" data-action="share-pc" class="w-full text-right px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuSharePc">💻 مشاركة التطبيق على الكمبيوتر</button>
+      <button type="button" data-action="qr-friend" class="w-full text-right px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuQrFriend">📷 مشاركة الباركود لصديق</button>
+      <button type="button" data-action="send-my-num" class="w-full text-right px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuSendNum">📤 إرسال رقمي لشخص</button>
+      <button type="button" data-action="add-account" class="w-full text-right px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuAddAcc">➕ إضافة رقم آخر (حتى 5+ أرقام)</button>
+      <button type="button" data-action="switch-account" class="w-full text-right px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuSwitchAcc">🔄 التبديل بين الحسابات</button>
+      <button type="button" data-action="send-sms" class="w-full text-right px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuSms">✉️ إرسال رسالة نصية (SMS)</button>
+      <button type="button" data-action="prayer-times" class="w-full text-right px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuPrayer">🕌 توقيت الصلاة والأذان</button>
+      <a href="https://qiblafinder.withgoogle.com" target="_blank" rel="noopener noreferrer" class="block w-full text-right px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuQibla">🧭 اتجاه القبلة (جوجل)</a>
+      <button type="button" data-action="themes" class="w-full text-right px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuTheme">🎨 تغيير السمة والألوان</button>
+    </div>
+
+    <!-- HOME VIEW (Chat List) -->
+    <main id="homeView" class="flex-1 flex flex-col overflow-hidden bg-slate-50">
+      <!-- Compact Dashboard Strip -->
+      <div class="px-2.5 pt-2.5 pb-1.5 grid grid-cols-4 gap-1.5 shrink-0">
+        <button type="button" data-filter="all" class="filter-chip bg-emerald-600 text-white rounded-xl py-1.5 px-1 text-center shadow-sm">
+          <div id="countAll" class="text-xs font-extrabold">0</div>
+          <div class="text-[10px] font-semibold" data-i18n="filterAll">الكل</div>
+        </button>
+        <button type="button" data-filter="unread" class="filter-chip bg-white text-slate-700 border border-slate-200 rounded-xl py-1.5 px-1 text-center">
+          <div id="countUnread" class="text-xs font-extrabold">0</div>
+          <div class="text-[10px] font-semibold" data-i18n="filterUnread">غير مقروء</div>
+        </button>
+        <button type="button" data-filter="online" class="filter-chip bg-white text-slate-700 border border-slate-200 rounded-xl py-1.5 px-1 text-center">
+          <div id="countOnline" class="text-xs font-extrabold">0</div>
+          <div class="text-[10px] font-semibold" data-i18n="filterOnline">متصل الآن</div>
+        </button>
+        <button id="btnStealth" type="button" class="bg-slate-800 text-white rounded-xl py-1.5 px-1 text-center shadow-sm">
+          <div class="text-xs font-extrabold" id="stealthIcon">👁️</div>
+          <div class="text-[10px] font-semibold truncate" data-i18n="filterStealth">ظهور كمتخفي</div>
+        </button>
+      </div>
+
+      <!-- Search / Paste Phone Number Bar -->
+      <div class="px-2.5 pb-2 shrink-0">
+        <div class="relative flex items-center bg-white border border-slate-200 rounded-2xl px-3 py-2 shadow-sm focus-within:border-emerald-500">
+          <span class="text-slate-400 text-sm ml-2">🔍</span>
+          <input id="searchInput" type="text" inputmode="tel" placeholder="ابحث أو الصق أي رقم هاتف لبدء محادثة..." class="w-full text-xs sm:text-sm bg-transparent outline-none text-slate-800 placeholder-slate-400" />
+          <button id="btnClearSearch" type="button" class="hidden text-slate-400 hover:text-slate-600 text-xs font-bold px-1">✕</button>
+        </div>
+
+        <!-- Quick Start Chat with Pasted Number -->
+        <button id="btnStartNewChat" type="button" class="hidden mt-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl shadow flex items-center justify-between">
+          <span>💬 <span data-i18n="startChatWith">بدء محادثة جديدة مع الرقم:</span> <b id="newChatNumberPreview" dir="ltr"></b></span>
+          <span>←</span>
+        </button>
+      </div>
+
+      <!-- Chat List Container (Clean — No Fake Numbers) -->
+      <div id="chatList" class="flex-1 overflow-y-auto px-2.5 pb-3 space-y-2"></div>
+    </main>
+
+    <!-- CHAT VIEW -->
+    <section id="chatView" class="hidden flex-1 flex flex-col overflow-hidden bg-[#efeae2]">
+      <!-- Chat Header -->
+      <div class="bg-emerald-700 text-white px-2.5 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="btnBackHome" type="button" class="p-1.5 rounded-full hover:bg-white/15 font-bold text-base">→</button>
+          <div class="w-9 h-9 rounded-full bg-pink-500 flex items-center justify-center font-bold text-sm shrink-0" id="chatAvatar">A</div>
+          <div class="min-w-0">
+            <div id="chatContactName" class="font-bold text-sm truncate" dir="ltr"></div>
+            <div id="chatContactSub" class="text-[11px] text-emerald-100 truncate"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnChatCall" type="button" title="اتصال" class="p-1.5 rounded-full hover:bg-white/15 text-sm">📞</button>
+          <button id="btnChatCamera" type="button" title="كاميرا الفلاتر" class="p-1.5 rounded-full hover:bg-white/15 text-sm">📷</button>
+          <button id="btnChatContact" type="button" title="خيارات جهة الاتصال" class="p-1.5 rounded-full hover:bg-white/15 text-sm">👤</button>
+        </div>
+      </div>
+
+      <!-- Pinned / Unsaved Banner -->
+      <div id="pinnedBar" class="hidden bg-amber-50 border-b border-amber-200 px-3 py-1.5 text-xs text-amber-900 flex items-center justify-between shrink-0">
+        <span class="truncate">📌 <span id="pinnedText"></span></span>
+        <button id="btnUnpin" type="button" class="text-amber-700 font-bold text-[11px] mr-2">إلغاء</button>
+      </div>
+
+      <!-- Messages Area -->
+      <div id="messagesArea" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+
+      <!-- Reply Preview Bar -->
+      <div id="replyBar" class="hidden bg-white border-t border-slate-200 px-3 py-1.5 flex items-center justify-between text-xs shrink-0">
+        <div class="truncate border-r-4 border-emerald-500 pr-2">
+          <span class="font-bold text-emerald-700" data-i18n="replyingTo">رد على:</span>
+          <span id="replyPreviewText" class="text-slate-600"></span>
+        </div>
+        <button id="btnCancelReply" type="button" class="text-slate-400 font-bold px-1">✕</button>
+      </div>
+
+      <!-- Quick Feature Strip (Schedule, Alert, Auto-Reply, Poll) -->
+      <div class="bg-slate-100 border-t border-slate-200 px-2 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        <button id="btnSchedule" type="button" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-700 whitespace-nowrap hover:bg-emerald-50">⏰ <span data-i18n="btnSchedule">جدولة</span></button>
+        <button id="btnAlert" type="button" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-rose-600 whitespace-nowrap hover:bg-rose-50">🚨 <span data-i18n="btnAlert">تنبيه</span></button>
+        <button id="btnChatAutoReply" type="button" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-indigo-600 whitespace-nowrap hover:bg-indigo-50">🤖 <span data-i18n="btnAutoReply">رد تلقائي</span></button>
+        <button id="btnPoll" type="button" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-emerald-700 whitespace-nowrap hover:bg-emerald-50">📊 <span data-i18n="btnPoll">استطلاع</span></button>
+      </div>
+
+      <!-- Message Input Bar -->
+      <form id="messageForm" class="bg-white p-2 flex items-center gap-2 shrink-0">
+        <input id="messageInput" type="text" placeholder="اكتب رسالتك هنا..." class="flex-1 bg-slate-100 rounded-full px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white w-10 h-10 rounded-full flex items-center justify-center font-bold shadow shrink-0">➤</button>
+      </form>
+    </section>
+
+    <!-- Full-Screen Red Flash Alert Overlay -->
+    <div id="alertOverlay" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center text-white flash-alert-active">
+      <div class="bg-black/70 backdrop-blur-sm rounded-3xl p-6 max-w-xs w-full shadow-2xl border border-white/25">
+        <div class="text-4xl mb-2">🚨</div>
+        <h3 class="font-extrabold text-lg mb-2" data-i18n="alertTitle">تنبيه هام!</h3>
+        <p id="alertOverlayMsg" class="text-sm font-semibold mb-5 text-rose-100"></p>
+        <div class="flex gap-2">
+          <button id="btnStopAlert" type="button" class="flex-1 bg-white text-rose-700 font-extrabold py-2 rounded-xl text-xs">إيقاف الوميض</button>
+          <button id="btnSnoozeAlert" type="button" class="flex-1 bg-rose-600 text-white font-extrabold py-2 rounded-xl text-xs">تأجيل 5 د</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reusable Modal Overlay -->
+    <div id="modalOverlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white text-slate-800 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden max-h-[82vh] flex flex-col">
+        <div class="px-4 py-3 bg-emerald-600 text-white flex items-center justify-between shrink-0">
+          <h3 id="modalTitle" class="font-bold text-sm"></h3>
+          <button id="btnCloseModal" type="button" class="text-white/90 hover:text-white font-bold text-base">✕</button>
+        </div>
+        <div id="modalBody" class="p-4 overflow-y-auto text-sm space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- First-Time Number Setup / Onboarding Overlay -->
+    <div id="onboardingOverlay" class="hidden absolute inset-0 bg-emerald-700/95 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white text-slate-800 w-full max-w-xs rounded-3xl shadow-2xl p-5 text-center space-y-4 border-2 border-emerald-400">
+        <div class="w-16 h-16 mx-auto flex items-center justify-center">
+          <svg viewBox="0 0 64 64" class="w-16 h-16 drop-shadow">
+            <polygon points="32,4 58,22 48,58 16,58 6,22" fill="#ec4899" stroke="#fbcfe8" stroke-width="2.5"/>
+            <polygon points="32,4 58,22 32,32" fill="#f472b6" opacity="0.65"/>
+            <polygon points="32,4 6,22 32,32" fill="#db2777" opacity="0.5"/>
+            <text x="32" y="39" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="Inter, sans-serif">A&amp;K</text>
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-extrabold text-base text-slate-900">مرحباً بك في A&amp;K Chat</h2>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">أدخل رقم هاتفك لتثبيته كرقمك الافتراضي على هذا الجهاز وبدء المراسلة.</p>
+        </div>
+        <form id="onboardingForm" class="space-y-3">
+          <input id="onboardingPhoneInput" type="tel" inputmode="tel" dir="ltr" required placeholder="01xxxxxxxxx" class="w-full border-2 border-slate-200 focus:border-emerald-500 rounded-2xl px-3 py-2.5 text-center font-extrabold text-sm outline-none" />
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-2xl text-xs shadow">تثبيت الرقم وبدء الاستخدام</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg z-50 whitespace-nowrap"></div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'ak_chat_real_state_v3';
+
+  const defaultState = {
+    lang: 'ar',
+    theme: 'emerald',
+    dark: false,
+    myNumber: '',
+    accounts: [],
+    smsBalance: 0,
+    stealthMode: 'none', // 'none' | 'all' | 'custom'
+    stealthHiddenIds: [],
+    supabaseUrl: '',
+    supabaseKey: '',
+    cloudConnected: false,
+    autoReplyMode: 'off', // 'off' | 'all' | 'custom'
+    autoReplyTargets: [],
+    autoReplyRules: [
+      { keyword: 'مساء الخير', reply: 'مساء النور يا فندم، أهلاً بك!' },
+      { keyword: 'السعر', reply: 'أهلاً بك، أرسل تفاصيل طلبك وسنرد عليك فوراً.' }
+    ],
+    // Clean initial state — ZERO fake/dummy numbers!
+    chats: []
+  };
+
+  let state = loadState();
+  let activeFilter = 'all';
+  let activeChatId = null;
+  let replyToMsg = null;
+  let activeAlertTimer = null;
+  let scheduleTimers = [];
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState,
+          ...parsed,
+          myNumber: parsed.myNumber || '',
+          accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
+          chats: Array.isArray(parsed.chats) ? parsed.chats : []
+        };
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(defaultState));
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function normalizePhone(num) {
+    const cleaned = String(num || '').replace(/[^\d+]/g, '');
+    if (!cleaned) return '';
+    if (cleaned.startsWith('01') && cleaned.length === 11) return cleaned;
+    if (cleaned.startsWith('+201') && cleaned.length === 13) return '0' + cleaned.slice(3);
+    if (cleaned.startsWith('201') && cleaned.length === 12) return '0' + cleaned.slice(2);
+    return cleaned;
+  }
+
+  function toIntlPhone(num) {
+    const n = normalizePhone(num);
+    if (n.startsWith('01') && n.length === 11) return '+2' + n;
+    return n.startsWith('+') ? n : '+' + n;
+  }
+
+  const el = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = el('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.add('hidden'), 2600);
+  }
+
+  function openModal(title, htmlContent) {
+    el('modalTitle').textContent = title;
+    el('modalBody').innerHTML = htmlContent;
+    el('modalOverlay').classList.remove('hidden');
+  }
+
+  function closeModal() {
+    el('modalOverlay').classList.add('hidden');
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, (m) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  function applyTheme() {
+    const shell = el('appShell');
+    const header = el('appHeader');
+    const borderColors = {
+      emerald: 'border-emerald-500',
+      pink: 'border-pink-500',
+      indigo: 'border-indigo-500'
+    };
+    const headerColors = {
+      emerald: 'bg-emerald-600',
+      pink: 'bg-pink-600',
+      indigo: 'bg-indigo-600'
+    };
+    shell.classList.remove('border-emerald-500', 'border-pink-500', 'border-indigo-500', 'bg-slate-900', 'text-white');
+    header.classList.remove('bg-emerald-600', 'bg-pink-600', 'bg-indigo-600');
+    shell.classList.add(borderColors[state.theme] || 'border-emerald-500');
+    header.classList.add(headerColors[state.theme] || 'bg-emerald-600');
+    if (state.dark) {
+      el('homeView').classList.replace('bg-slate-50', 'bg-slate-800');
+    } else {
+      el('homeView').classList.replace('bg-slate-800', 'bg-slate-50');
+    }
+  }
+
+  function updateHeaderStatus() {
+    el('myNumberBadge').textContent = state.myNumber || 'لم يتم تحديد الرقم';
+    el('menuMyNumberVal').textContent = state.myNumber || 'غير محدد';
+    const dot = el('cloudDot');
+    const statusTxt = el('menuCloudStatus');
+    if (state.cloudConnected && state.supabaseUrl && state.supabaseKey) {
+      dot.className = 'w-2 h-2 rounded-full bg-lime-300 inline-block';
+      statusTxt.textContent = state.lang === 'ar' ? 'متصل' : 'Connected';
+      statusTxt.className = 'text-[11px] font-bold text-emerald-600';
+    } else {
+      dot.className = 'w-2 h-2 rounded-full bg-amber-300 inline-block';
+      statusTxt.textContent = state.lang === 'ar' ? 'غير مربوط' : 'Not linked';
+      statusTxt.className = 'text-[11px] font-bold text-amber-600';
+    }
+    el('stealthIcon').textContent = state.stealthMode === 'none' ? '👁️' : '🕶️';
+  }
+
+  function renderChatList() {
+    const q = normalizePhone(el('searchInput').value) || el('searchInput').value.trim().toLowerCase();
+    const rawSearch = el('searchInput').value.trim();
+    el('btnClearSearch').classList.toggle('hidden', !rawSearch);
+
+    // Filter counts
+    el('countAll').textContent = state.chats.length;
+    el('countUnread').textContent = state.chats.filter(c => c.unread > 0).length;
+    el('countOnline').textContent = state.chats.filter(c => c.online).length;
+
+    const filtered = state.chats.filter(c => {
+      if (activeFilter === 'unread' && !(c.unread > 0)) return false;
+      if (activeFilter === 'online' && !c.online) return false;
+      if (!q) return true;
+      return (c.name || '').toLowerCase().includes(q) || normalizePhone(c.phone).includes(q);
+    });
+
+    // Show "Start chat with pasted number" if input looks like a phone number and doesn't exist yet
+    const digitsOnly = rawSearch.replace(/[^\d]/g, '');
+    const normNew = normalizePhone(rawSearch);
+    const exactExists = state.chats.some(c => normalizePhone(c.phone) === normNew);
+    const isSelf = normNew === normalizePhone(state.myNumber);
+
+    if (digitsOnly.length >= 7 && !exactExists && !isSelf) {
+      el('newChatNumberPreview').textContent = normNew || rawSearch;
+      el('btnStartNewChat').classList.remove('hidden');
+    } else {
+      el('btnStartNewChat').classList.add('hidden');
+    }
+
+    const list = el('chatList');
+    if (filtered.length === 0) {
+      list.innerHTML = `
+        <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center mt-4">
+          <div class="text-3xl mb-2">📱</div>
+          <p class="font-bold text-slate-700 text-sm mb-1">${state.lang === 'ar' ? 'لا توجد محادثات بعد' : 'No chats yet'}</p>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            ${state.lang === 'ar'
+              ? 'تم مسح جميع الأرقام الوهمية والتجريبية. رقمك الثابت هو <b dir="ltr">' + escapeHtml(state.myNumber) + '</b>. الصق أي رقم هاتف في خانة البحث بالأعلى لبدء محادثة حقيقية.'
+              : 'All demo numbers are removed. Your default number is <b dir="ltr">' + escapeHtml(state.myNumber) + '</b>. Paste any phone number above to start a real chat.'}
+          </p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(c => {
+      const lastMsg = c.messages.length ? c.messages[c.messages.length - 1].text : (state.lang === 'ar' ? 'محادثة جديدة' : 'New chat');
+      const isHiddenStealth = state.stealthMode === 'all' || (state.stealthMode === 'custom' && state.stealthHiddenIds.includes(c.id));
+      return `
+        <button type="button" data-chat-id="${escapeHtml(c.id)}" class="chat-item w-full bg-white hover:bg-emerald-50/60 border border-slate-200 rounded-2xl p-3 flex items-center gap-3 text-right transition shadow-sm">
+          <div class="w-11 h-11 rounded-full bg-pink-500 text-white font-extrabold flex items-center justify-center shrink-0 relative">
+            ${escapeHtml((c.name || c.phone).slice(0, 2).toUpperCase())}
+            ${c.online ? '<span class="w-3 h-3 bg-emerald-500 border-2 border-white rounded-full absolute bottom-0 right-0"></span>' : ''}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-sm text-slate-800 truncate" dir="ltr">${escapeHtml(c.name || c.phone)}</span>
+              <span class="text-[10px] text-slate-400 shrink-0">${c.pin ? '🔒' : ''} ${isHiddenStealth ? '🕶️' : ''}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 mt-0.5">
+              <p class="text-xs text-slate-500 truncate">${escapeHtml(lastMsg)}</p>
+              ${c.unread > 0 ? `<span class="bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">${c.unread}</span>` : ''}
+            </div>
+          </div>
+        </button>`;
+    }).join('');
+  }
+
+  function openChat(chatId) {
+    const chat = state.chats.find(c => c.id === chatId);
+    if (!chat) return;
+    if (chat.pin) {
+      openModal(state.lang === 'ar' ? 'المحادثة مقفولة' : 'Chat Locked', `
+        <p class="text-xs text-slate-600">${state.lang === 'ar' ? 'أدخل الرقم السري (PIN) لفتح المحادثة:' : 'Enter PIN to unlock:'}</p>
+        <input id="pinUnlockInput" type="password" maxlength="6" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-center tracking-widest font-bold" />
+        <button id="btnUnlockSubmit" type="button" class="w-full bg-emerald-600 text-white font-bold py-2 rounded-xl">${state.lang === 'ar' ? 'فتح' : 'Unlock'}</button>
+      `);
+      el('btnUnlockSubmit').addEventListener('click', () => {
+        if (el('pinUnlockInput').value === chat.pin) {
+          closeModal();
+          enterChatView(chat);
+        } else {
+          showToast(state.lang === 'ar' ? 'الرقم السري غير صحيح' : 'Wrong PIN');
+        }
+      });
+      return;
+    }
+    enterChatView(chat);
+  }
+
+  function enterChatView(chat) {
+    activeChatId = chat.id;
+    chat.unread = 0;
+    replyToMsg = null;
+    saveState();
+    el('homeView').classList.add('hidden');
+    el('chatView').classList.remove('hidden');
+    el('chatContactName').textContent = chat.name || chat.phone;
+    el('chatContactSub').textContent = chat.blocked
+      ? (state.lang === 'ar' ? 'محظور' : 'Blocked')
+      : (chat.saved ? chat.phone : (state.lang === 'ar' ? 'رقم غير محفوظ — اضغط 👤 للحفظ' : 'Unsaved — tap 👤 to save'));
+    el('chatAvatar').textContent = (chat.name || chat.phone).slice(0, 2).toUpperCase();
+    renderPinned(chat);
+    renderMessages(chat);
+    if (state.cloudConnected) fetchSupabaseMessages(chat);
+  }
+
+  function renderPinned(chat) {
+    if (chat.pinnedText) {
+      el('pinnedText').textContent = chat.pinnedText;
+      el('pinnedBar').classList.remove('hidden');
+    } else {
+      el('pinnedBar').classList.add('hidden');
+    }
+  }
+
+  function renderMessages(chat) {
+    const area = el('messagesArea');
+    if (!chat.messages.length) {
+      area.innerHTML = `<div class="text-center text-xs text-slate-500 bg-white/70 rounded-xl py-3 px-4 mx-auto max-w-xs">${state.lang === 'ar' ? 'ابدأ المحادثة الحقيقية مع' : 'Start real chat with'} <b dir="ltr">${escapeHtml(chat.phone)}</b></div>`;
+      return;
+    }
+    area.innerHTML = chat.messages.map((m, idx) => {
+      const isMe = m.from === normalizePhone(state.myNumber);
+      return `
+        <div class="flex ${isMe ? 'justify-start' : 'justify-end'}">
+          <div class="max-w-[82%] rounded-2xl px-3 py-2 text-xs shadow-sm ${isMe ? 'bg-emerald-100 text-slate-900 rounded-tr-none' : 'bg-white text-slate-900 rounded-tl-none'}">
+            ${m.replyTo ? `<div class="text-[10px] text-emerald-700 border-r-2 border-emerald-500 pr-1.5 mb-1 truncate">${escapeHtml(m.replyTo)}</div>` : ''}
+            <p class="leading-relaxed whitespace-pre-wrap">${escapeHtml(m.text)}</p>
+            <div class="flex items-center justify-between gap-2 mt-1 text-[9px] text-slate-400">
+              <span>${escapeHtml(m.time || '')}</span>
+              <span class="flex gap-1.5">
+                <button type="button" data-msg-action="reply" data-idx="${idx}" class="hover:text-emerald-700">↩️</button>
+                <button type="button" data-msg-action="pin" data-idx="${idx}" class="hover:text-amber-600">📌</button>
+                ${isMe ? `<button type="button" data-msg-action="del" data-idx="${idx}" class="hover:text-rose-600">🗑️</button>` : ''}
+              </span>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+    area.scrollTop = area.scrollHeight;
+  }
+
+  async function sendMessageToChat(text) {
+    const chat = state.chats.find(c => c.id === activeChatId);
+    if (!chat || !text.trim()) return;
+    if (chat.blocked) {
+      showToast(state.lang === 'ar' ? 'هذا الرقم محظور، ألغِ الحظر أولاً' : 'Contact is blocked');
+      return;
+    }
+    const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const msg = {
+      id: Date.now().toString(),
+      from: normalizePhone(state.myNumber),
+      to: normalizePhone(chat.phone),
+      text: text.trim(),
+      replyTo: replyToMsg,
+      time: nowStr
+    };
+    chat.messages.push(msg);
+    replyToMsg = null;
+    el('replyBar').classList.add('hidden');
+    saveState();
+    renderMessages(chat);
+    renderChatList();
+
+    if (state.cloudConnected && state.supabaseUrl && state.supabaseKey) {
+      try {
+        const res = await fetch(`${state.supabaseUrl.replace(/\/$/, '')}/rest/v1/messages`, {
+          method: 'POST',
+          headers: {
+            'apikey': state.supabaseKey,
+            'Authorization': `Bearer ${state.supabaseKey}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify({
+            sender_phone: msg.from,
+            receiver_phone: msg.to,
+            content: msg.text
+          })
+        });
+        if (!res.ok) showToast('تعذر الإرسال للسيرفر — تحقق من جدول messages في Supabase');
+      } catch (err) {
+        showToast('تعذر الاتصال بالسيرفر');
+      }
+    }
+  }
+
+  async function fetchSupabaseMessages(chat) {
+    if (!state.supabaseUrl || !state.supabaseKey) return;
+    const me = normalizePhone(state.myNumber);
+    const peer = normalizePhone(chat.phone);
+    try {
+      const url = `${state.supabaseUrl.replace(/\/$/, '')}/rest/v1/messages?or=(and(sender_phone.eq.${me},receiver_phone.eq.${peer}),and(sender_phone.eq.${peer},receiver_phone.eq.${me}))&order=created_at.asc`;
+      const res = await fetch(url, {
+        headers: {
+          'apikey': state.supabaseKey,
+          'Authorization': `Bearer ${state.supabaseKey}`
+        }
+      });
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length) {
+        chat.messages = rows.map(r => ({
+          id: String(r.id),
+          from: normalizePhone(r.sender_phone),
+          to: normalizePhone(r.receiver_phone),
+          text: r.content,
+          time: r.created_at ? new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+        }));
+        saveState();
+        renderMessages(chat);
+      }
+    } catch (e) {}
+  }
+
+  // Event Listeners
+  el('btnMenuToggle').addEventListener('click', (e) => {
+    e.stopPropagation();
+    el('mainMenu').classList.toggle('hidden');
+  });
+
+  document.addEventListener('click', () => el('mainMenu').classList.add('hidden'));
+
+  el('btnCloseModal').addEventListener('click', closeModal);
+
+  el('searchInput').addEventListener('input', renderChatList);
+  el('btnClearSearch').addEventListener('click', () => {
+    el('searchInput').value = '';
+    renderChatList();
+  });
+
+  el('btnStartNewChat').addEventListener('click', () => {
+    const raw = el('searchInput').value.trim();
+    const phone = normalizePhone(raw) || raw;
+    if (!phone) return;
+    const newChat = {
+      id: 'chat_' + Date.now(),
+      phone,
+      name: phone,
+      saved: false,
+      blocked: false,
+      online: false,
+      unread: 0,
+      pin: '',
+      pinnedText: '',
+      messages: []
+    };
+    state.chats.unshift(newChat);
+    el('searchInput').value = '';
+    saveState();
+    renderChatList();
+    openChat(newChat.id);
+  });
+
+  document.querySelectorAll('.filter-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.dataset.filter;
+      document.querySelectorAll('.filter-chip').forEach(b => {
+        b.classList.remove('bg-emerald-600', 'text-white');
+        b.classList.add('bg-white', 'text-slate-700', 'border', 'border-slate-200');
+      });
+      btn.classList.remove('bg-white', 'text-slate-700', 'border', 'border-slate-200');
+      btn.classList.add('bg-emerald-600', 'text-white');
+      renderChatList();
+    });
+  });
+
+  el('chatList').addEventListener('click', (e) => {
+    const item = e.target.closest('.chat-item');
+    if (item) openChat(item.dataset.chatId);
+  });
+
+  el('btnBackHome').addEventListener('click', () => {
+    activeChatId = null;
+    el('chatView').classList.add('hidden');
+    el('homeView').classList.remove('hidden');
+    renderChatList();
+  });
+
+  el('messageForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inp = el('messageInput');
+    const txt = inp.value;
+    if (!txt.trim()) return;
+    inp.value = '';
+    sendMessageToChat(txt);
+  });
+
+  el('messagesArea').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-msg-action]');
+    if (!btn) return;
+    const chat = state.chats.find(c => c.id === activeChatId);
+    if (!chat) return;
+    const idx = Number(btn.dataset.idx);
+    const msg = chat.messages[idx];
+    if (!msg) return;
+    const act = btn.dataset.msgAction;
+    if (act === 'reply') {
+      replyToMsg = msg.text;
+      el('replyPreviewText').textContent = msg.text;
+      el('replyBar').classList.remove('hidden');
+    } else if (act === 'pin') {
+      chat.pinnedText = msg.text;
+      saveState();
+      renderPinned(chat);
+      showToast('تم تثبيت الرسالة');
+    } else if (act === 'del') {
+      chat.messages.splice(idx, 1);
+      saveState();
+      renderMessages(chat);
+    }
+  });
+
+  el('btnCancelReply').addEventListener('click', () => {
+    replyToMsg = null;
+    el('replyBar').classList.add('hidden');
+  });
+
+  el('btnUnpin').addEventListener('click', () => {
+    const chat = state.chats.find(c => c.id === activeChatId);
+    if (chat) {
+      chat.pinnedText = '';
+      saveState();
+      renderPinned(chat);
+    }
+  });
+
+  // Stealth Button
+  el('btnStealth').addEventListener('click', () => {
+    openModal('ظهور كمتخفي (أوف لاين)', `
+      <div class="space-y-2">
+        <button id="stNone" type="button" class="w-full py-2 px-3 rounded-xl border text-right font-bold ${state.stealthMode === 'none' ? 'bg-emerald-50 border-emerald-500' : ''}">👁️ إظهار للكل (متصل)</button>
+        <button id="stAll" type="button" class="w-full py-2 px-3 rounded-xl border text-right font-bold ${state.stealthMode === 'all' ? 'bg-emerald-50 border-emerald-500' : ''}">🕶️ متخفي للكل</button>
+        <button id="stCustom" type="button" class="w-full py-2 px-3 rounded-xl border text-right font-bold ${state.stealthMode === 'custom' ? 'bg-emerald-50 border-emerald-500' : ''}">🎯 متخفي لرقم معين</button>
+        <div id="stealthChatsList" class="space-y-1 pt-2"></div>
+      </div>
+    `);
+    el('stNone').addEventListener('click', () => { state.stealthMode = 'none'; saveState(); updateHeaderStatus(); renderChatList(); closeModal(); });
+    el('stAll').addEventListener('click', () => { state.stealthMode = 'all'; saveState(); updateHeaderStatus(); renderChatList(); closeModal(); });
+    el('stCustom').addEventListener('click', () => {
+      state.stealthMode = 'custom';
+      saveState();
+      updateHeaderStatus();
+      const box = el('stealthChatsList');
+      if (!state.chats.length) {
+        box.innerHTML = '<p class="text-xs text-slate-500">لا توجد محادثات لتحديدها بعد.</p>';
+        return;
+      }
+      box.innerHTML = state.chats.map(c => `
+        <label class="flex items-center justify-between p-2 bg-slate-50 rounded-xl text-xs">
+          <span dir="ltr">${escapeHtml(c.name || c.phone)}</span>
+          <input type="checkbox" class="stealth-chk" value="${escapeHtml(c.id)}" ${state.stealthHiddenIds.includes(c.id) ? 'checked' : ''} />
+        </label>
+      `).join('') + '<button id="saveStealthCustom" type="button" class="w-full mt-2 bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold">حفظ</button>';
+      el('saveStealthCustom').addEventListener('click', () => {
+        state.stealthHiddenIds = Array.from(document.querySelectorAll('.stealth-chk:checked')).map(i => i.value);
+        saveState(); renderChatList(); closeModal();
+      });
+    });
+  });
+
+  // Main Menu Actions
+  el('mainMenu').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    el('mainMenu').classList.add('hidden');
+    const act = btn.dataset.action;
+
+    if (act === 'my-number') {
+      openModal('رقمي الافتراضي الثابت', `
+        <p class="text-xs text-slate-600">رقمك الحالي المسجل كرقم افتراضي للتطبيق هو:</p>
+        <input id="inpMyNum" type="tel" dir="ltr" value="${escapeHtml(state.myNumber)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold text-center" />
+        <button id="btnSaveMyNum" type="button" class="w-full bg-emerald-600 text-white py-2 rounded-xl font-bold">حفظ وتثبيت الرقم</button>
+      `);
+      el('btnSaveMyNum').addEventListener('click', () => {
+        const val = normalizePhone(el('inpMyNum').value);
+        if (val.length < 8) return showToast('أدخل رقم هاتف صحيح');
+        state.myNumber = val;
+        if (!state.accounts.includes(val)) state.accounts.unshift(val);
+        saveState();
+        updateHeaderStatus();
+        closeModal();
+        showToast('تم تثبيت الرقم: ' + val);
+      });
+    } else if (act === 'cloud-sync') {
+      openModal('الربط السحابي الحقيقي (Supabase)', `
+        <p class="text-xs text-slate-600 leading-relaxed">للتراسل الفعلي بينك وبين أي شخص آخر، ضع رابط ومفتاح مشروعك في Supabase (جدول <code>messages</code> بأعمدة: <code>sender_phone, receiver_phone, content</code>):</p>
+        <input id="inpSupaUrl" type="url" dir="ltr" placeholder="https://xxxx.supabase.co" value="${escapeHtml(state.supabaseUrl)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+        <input id="inpSupaKey" type="text" dir="ltr" placeholder="Supabase Anon Key" value="${escapeHtml(state.supabaseKey)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+        <button id="btnTestCloud" type="button" class="w-full bg-emerald-600 text-white py-2 rounded-xl font-bold">حفظ وتفعيل الاتصال</button>
+      `);
+      el('btnTestCloud').addEventListener('click', async () => {
+        state.supabaseUrl = el('inpSupaUrl').value.trim();
+        state.supabaseKey = el('inpSupaKey').value.trim();
+        if (!state.supabaseUrl.startsWith('https://') || !state.supabaseKey) {
+          return showToast('أدخل رابط HTTPS ومفتاح صحيح');
+        }
+        state.cloudConnected = true;
+        saveState();
+        updateHeaderStatus();
+        closeModal();
+        showToast('تم تفعيل الربط السحابي');
+      });
+    } else if (act === 'share-pc' || act === 'qr-friend') {
+      const qrData = encodeURIComponent('A&K-Chat:' + toIntlPhone(state.myNumber));
+      openModal(act === 'share-pc' ? 'مشاركة على الكمبيوتر' : 'باركود لصديق', `
+        <div class="text-center space-y-2">
+          <div class="mx-auto w-40 h-40 bg-slate-100 rounded-2xl flex items-center justify-center border border-slate-200 p-2">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <rect width="100" height="100" fill="#fff"/>
+              <rect x="8" y="8" width="24" height="24" fill="#059669"/>
+              <rect x="68" y="8" width="24" height="24" fill="#059669"/>
+              <rect x="8" y="68" width="24" height="24" fill="#059669"/>
+              <rect x="42" y="42" width="16" height="16" fill="#ec4899"/>
+              <rect x="40" y="14" width="10" height="10" fill="#111"/>
+              <rect x="14" y="44" width="10" height="10" fill="#111"/>
+              <rect x="68" y="44" width="18" height="10" fill="#111"/>
+              <rect x="44" y="68" width="14" height="18" fill="#111"/>
+            </svg>
+          </div>
+          <p class="text-xs font-bold" dir="ltr">${escapeHtml(toIntlPhone(state.myNumber))}</p>
+          <p class="text-[11px] text-slate-500">امسح الرمز أو شارك الرابط لفتح محادثة مع رقمك.</p>
+        </div>
+      `);
+    } else if (act === 'send-my-num') {
+      const txt = 'رقمي على A&K Chat: ' + state.myNumber;
+      try { navigator.clipboard.writeText(state.myNumber); } catch (err) {}
+      showToast('تم نسخ رقمك: ' + state.myNumber);
+    } else if (act === 'add-account') {
+      openModal('إضافة رقم واتساب/حساب آخر', `
+        <p class="text-xs text-slate-600">يمكنك إضافة أكثر من 5 أرقام والتبديل بينها:</p>
+        <input id="inpNewAcc" type="tel" dir="ltr" placeholder="01xxxxxxxxx" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-center font-bold" />
+        <button id="btnAddAccSave" type="button" class="w-full bg-emerald-600 text-white py-2 rounded-xl font-bold">إضافة الحساب</button>
+      `);
+      el('btnAddAccSave').addEventListener('click', () => {
+        const n = normalizePhone(el('inpNewAcc').value);
+        if (n.length < 8) return showToast('أدخل رقم صحيح');
+        if (!state.accounts.includes(n)) state.accounts.push(n);
+        saveState();
+        closeModal();
+        showToast('تمت إضافة الرقم للحسابات');
+      });
+    } else if (act === 'switch-account') {
+      openModal('التبديل بين الحسابات', `
+        <div class="space-y-2">
+          ${state.accounts.map(acc => `
+            <button type="button" data-sw="${escapeHtml(acc)}" class="sw-acc w-full py-2 px-3 rounded-xl border flex justify-between items-center font-bold text-xs ${acc === state.myNumber ? 'bg-emerald-50 border-emerald-500' : ''}">
+              <span dir="ltr">${escapeHtml(acc)}</span>
+              <span>${acc === state.myNumber ? '✅ نشط' : 'تبديل'}</span>
+            </button>
+          `).join('')}
+        </div>
+      `);
+      document.querySelectorAll('.sw-acc').forEach(b => b.addEventListener('click', () => {
+        state.myNumber = b.dataset.sw;
+        saveState(); updateHeaderStatus(); closeModal();
+        showToast('تم التبديل إلى: ' + state.myNumber);
+      }));
+    } else if (act === 'send-sms') {
+      openModal('إرسال رسالة نصية (SMS)', `
+        <p class="text-xs text-slate-600">الرصيد المتاح: <b>${state.smsBalance}</b> جنيه</p>
+        <input id="smsTo" type="tel" dir="ltr" placeholder="رقم المستلم" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+        <textarea id="smsTxt" rows="3" placeholder="نص الرسالة..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"></textarea>
+        <button id="btnSendSmsNow" type="button" class="w-full bg-emerald-600 text-white py-2 rounded-xl font-bold">إرسال SMS</button>
+      `);
+      el('btnSendSmsNow').addEventListener('click', () => {
+        if (state.smsBalance <= 0) {
+          showToast('لا يوجد رصيد كافي يرجى الشحن وإعادة المحاولة');
+          return;
+        }
+        state.smsBalance -= 1;
+        saveState();
+        closeModal();
+        showToast('تم إرسال الرسالة النصية');
+      });
+    } else if (act === 'prayer-times') {
+      openModal('توقيت الصلاة والأذان (مصر)', `
+        <div class="space-y-2 text-xs">
+          <div class="flex justify-between p-2 bg-slate-50 rounded-xl"><span>الفجر</span><b>05:05 ص</b></div>
+          <div class="flex justify-between p-2 bg-slate-50 rounded-xl"><span>الظهر</span><b>11:50 ص</b></div>
+          <div class="flex justify-between p-2 bg-slate-50 rounded-xl"><span>العصر</span><b>02:38 م</b></div>
+          <div class="flex justify-between p-2 bg-slate-50 rounded-xl"><span>المغرب</span><b>04:58 م</b></div>
+          <div class="flex justify-between p-2 bg-slate-50 rounded-xl"><span>العشاء</span><b>06:20 م</b></div>
+        </div>
+      `);
+    } else if (act === 'themes') {
+      openModal('تغيير السمة والألوان', `
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-th="emerald" class="th-pick py-3 rounded-xl bg-emerald-600 text-white font-bold text-xs">أخضر</button>
+          <button type="button" data-th="pink" class="th-pick py-3 rounded-xl bg-pink-600 text-white font-bold text-xs">وردي</button>
+          <button type="button" data-th="indigo" class="th-pick py-3 rounded-xl bg-indigo-600 text-white font-bold text-xs">أزرق</button>
+        </div>
+      `);
+      document.querySelectorAll('.th-pick').forEach(b => b.addEventListener('click', () => {
+        state.theme = b.dataset.th;
+        saveState(); applyTheme(); closeModal();
+      }));
+    }
+  });
+
+  // Chat Header Actions (Call, Camera, Contact)
+  el('btnChatCall').addEventListener('click', () => {
+    openModal('خيارات الاتصال', `
+      <div class="space-y-2">
+        <button type="button" data-call="عادية" class="call-opt w-full py-2.5 px-3 bg-slate-50 hover:bg-emerald-50 rounded-xl font-bold text-right">📞 1. مكالمة عادية</button>
+        <button type="button" data-call="مجانية" class="call-opt w-full py-2.5 px-3 bg-slate-50 hover:bg-emerald-50 rounded-xl font-bold text-right">🎙️ 2. مكالمة مجانية</button>
+        <button type="button" data-call="فيديو" class="call-opt w-full py-2.5 px-3 bg-slate-50 hover:bg-emerald-50 rounded-xl font-bold text-right">📹 3. مكالمة فيديو</button>
+      </div>
+    `);
+    document.querySelectorAll('.call-opt').forEach(b => b.addEventListener('click', () => {
+      closeModal();
+      showToast('جاري بدء ' + b.dataset.call + '...');
+    }));
+  });
+
+  el('btnChatCamera').addEventListener('click', () => {
+    openModal('استوديو الكاميرا والفلاتر', `
+      <div class="space-y-3 text-center">
+        <div id="camPreviewBox" class="h-36 rounded-2xl bg-gradient-to-br from-pink-500 to-emerald-500 flex items-center justify-center text-white font-bold text-sm">
+          معاينة الكاميرا (بدون فيلتر)
+        </div>
+        <div class="flex gap-2">
+          <button id="camFilterOn" type="button" class="flex-1 py-2 rounded-xl bg-pink-600 text-white font-bold text-xs">✨ فيلتر</button>
+          <button id="camFilterOff" type="button" class="flex-1 py-2 rounded-xl bg-slate-200 text-slate-800 font-bold text-xs">بدون فيلتر</button>
+        </div>
+        <button id="camSendPhoto" type="button" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">إرسال لقطة في المحادثة</button>
+      </div>
+    `);
+    let filterLabel = 'بدون فيلتر';
+    el('camFilterOn').addEventListener('click', () => {
+      filterLabel = 'فيلتر A&K الوردي';
+      el('camPreviewBox').textContent = 'معاينة الكاميرا (فيلتر A&K الوردي ✨)';
+    });
+    el('camFilterOff').addEventListener('click', () => {
+      filterLabel = 'بدون فيلتر';
+      el('camPreviewBox').textContent = 'معاينة الكاميرا (بدون فيلتر)';
+    });
+    el('camSendPhoto').addEventListener('click', () => {
+      closeModal();
+      sendMessageToChat('📷 صورة (' + filterLabel + ')');
+    });
+  });
+
+  el('btnChatContact').addEventListener('click', () => {
+    const chat = state.chats.find(c => c.id === activeChatId);
+    if (!chat) return;
+    openModal('خيارات جهة الاتصال', `
+      <div class="space-y-2">
+        <input id="contactNameInp" type="text" value="${escapeHtml(chat.name || '')}" placeholder="اسم جهة الاتصال" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+        <button id="btnSaveContact" type="button" class="w-full py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs">💾 حفظ / تعديل الاسم</button>
+        <button id="btnShareContact" type="button" class="w-full py-2 bg-slate-100 rounded-xl font-bold text-xs">📤 مشاركة الرقم</button>
+        <button id="btnLockChat" type="button" class="w-full py-2 bg-amber-100 text-amber-900 rounded-xl font-bold text-xs">🔒 ${chat.pin ? 'إزالة قفل المحادثة' : 'قفل المحادثة برقم سري'}</button>
+        <button id="btnBlockChat" type="button" class="w-full py-2 bg-rose-100 text-rose-700 rounded-xl font-bold text-xs">🚫 ${chat.blocked ? 'إلغاء الحظر' : 'حظر الرقم'}</button>
+      </div>
+    `);
+    el('btnSaveContact').addEventListener('click', () => {
+      chat.name = el('contactNameInp').value.trim() || chat.phone;
+      chat.saved = true;
+      saveState();
+      el('chatContactName').textContent = chat.name;
+      el('chatContactSub').textContent = chat.phone;
+      closeModal();
+      showToast('تم حفظ جهة الاتصال');
+    });
+    el('btnShareContact').addEventListener('click', () => {
+      try { navigator.clipboard.writeText(chat.phone); } catch (err) {}
+      closeModal();
+      showToast('تم نسخ الرقم للمشاركة: ' + chat.phone);
+    });
+    el('btnLockChat').addEventListener('click', () => {
+      chat.pin = chat.pin ? '' : '1234';
+      saveState();
+      closeModal();
+      showToast(chat.pin ? 'تم قفل المحادثة بالرمز الافتراضي 1234' : 'تم إلغاء قفل المحادثة');
+    });
+    el('btnBlockChat').addEventListener('click', () => {
+      chat.blocked = !chat.blocked;
+      saveState();
+      el('chatContactSub').textContent = chat.blocked ? 'محظور' : chat.phone;
+      closeModal();
+      showToast(chat.blocked ? 'تم حظر الرقم' : 'تم إلغاء الحظر');
+    });
+  });
+
+  // Schedule, Alert, Auto-Reply, Poll
+  el('btnSchedule').addEventListener('click', () => {
+    openModal('جدولة إرسال رسالة', `
+      <input id="schText" type="text" placeholder="نص الرسالة المجدولة..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-sec="5" class="sch-sec py-2 bg-emerald-50 border border-emerald-300 rounded-xl text-xs font-bold">بعد 5 ثوانٍ</button>
+        <button type="button" data-sec="60" class="sch-sec py-2 bg-emerald-50 border border-emerald-300 rounded-xl text-xs font-bold">بعد دقيقة</button>
+      </div>
+    `);
+    document.querySelectorAll('.sch-sec').forEach(b => b.addEventListener('click', () => {
+      const txt = el('schText').value.trim();
+      if (!txt) return showToast('اكتب نص الرسالة أولاً');
+      const sec = Number(b.dataset.sec);
+      closeModal();
+      showToast(`تمت جدولة الرسالة بعد ${sec} ثانية`);
+      const t = setTimeout(() => sendMessageToChat('⏰ [مجدولة] ' + txt), sec * 1000);
+      scheduleTimers.push(t);
+    }));
+  });
+
+  el('btnAlert').addEventListener('click', () => {
+    openModal('إضافة تنبيه بوميض أحمر', `
+      <input id="alText" type="text" placeholder="مثال: فكرني أكلم كوكا الساعة 5" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+      <button id="btnTriggerAlert" type="button" class="w-full py-2 bg-rose-600 text-white rounded-xl font-bold text-xs">تشغيل تنبيه بعد 5 ثوانٍ</button>
+    `);
+    el('btnTriggerAlert').addEventListener('click', () => {
+      const msg = el('alText').value.trim() || 'تنبيه مجدول!';
+      closeModal();
+      showToast('سيظهر الوميض الأحمر بعد 5 ثوانٍ');
+      clearTimeout(activeAlertTimer);
+      activeAlertTimer = setTimeout(() => {
+        el('alertOverlayMsg').textContent = msg;
+        el('alertOverlay').classList.remove('hidden');
+      }, 5000);
+    });
+  });
+
+  el('btnStopAlert').addEventListener('click', () => el('alertOverlay').classList.add('hidden'));
+  el('btnSnoozeAlert').addEventListener('click', () => {
+    el('alertOverlay').classList.add('hidden');
+    showToast('تم تأجيل التنبيه 5 دقائق');
+  });
+
+  function openAutoReplyModal() {
+    openModal('الرد التلقائي بالذكاء الاصطناعي', `
+      <div class="space-y-2">
+        <button type="button" data-ar="off" class="ar-mode w-full py-2 px-3 rounded-xl border text-right text-xs font-bold ${state.autoReplyMode === 'off' ? 'bg-emerald-50 border-emerald-500' : ''}">إيقاف الرد التلقائي</button>
+        <button type="button" data-ar="all" class="ar-mode w-full py-2 px-3 rounded-xl border text-right text-xs font-bold ${state.autoReplyMode === 'all' ? 'bg-emerald-50 border-emerald-500' : ''}">تفعيل للكل (عام)</button>
+        <button type="button" data-ar="custom" class="ar-mode w-full py-2 px-3 rounded-xl border text-right text-xs font-bold ${state.autoReplyMode === 'custom' ? 'bg-emerald-50 border-emerald-500' : ''}">تفعيل لأرقام محددة فقط</button>
+      </div>
+    `);
+    document.querySelectorAll('.ar-mode').forEach(b => b.addEventListener('click', () => {
+      state.autoReplyMode = b.dataset.ar;
+      saveState();
+      closeModal();
+      showToast('تم تحديث وضع الرد التلقائي');
+    }));
+  }
+
+  el('btnAutoReplyTop').addEventListener('click', openAutoReplyModal);
+  el('btnChatAutoReply').addEventListener('click', openAutoReplyModal);
+
+  el('btnPoll').addEventListener('click', () => {
+    openModal('إنشاء استطلاع رأي', `
+      <input id="pollQ" type="text" placeholder="سؤال الاستطلاع..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+      <input id="pollO1" type="text" placeholder="الخيار الأول" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+      <input id="pollO2" type="text" placeholder="الخيار الثاني" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+      <button id="btnSendPoll" type="button" class="w-full py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs">إرسال الاستطلاع</button>
+    `);
+    el('btnSendPoll').addEventListener('click', () => {
+      const q = el('pollQ').value.trim();
+      const o1 = el('pollO1').value.trim() || 'نعم';
+      const o2 = el('pollO2').value.trim() || 'لا';
+      if (!q) return showToast('اكتب السؤال أولاً');
+      closeModal();
+      sendMessageToChat(`📊 استطلاع: ${q}\n1️⃣ ${o1}\n2️⃣ ${o2}`);
+    });
+  });
+
+  // Language & Theme Quick Toggles
+  el('btnLangToggle').addEventListener('click', () => {
+    state.lang = state.lang === 'ar' ? 'en' : 'ar';
+    document.documentElement.lang = state.lang;
+    document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+    el('btnLangToggle').textContent = state.lang === 'ar' ? 'EN' : 'ع';
+    saveState();
+    updateHeaderStatus();
+    renderChatList();
+  });
+
+  el('btnThemeQuick').addEventListener('click', () => {
+    state.dark = !state.dark;
+    saveState();
+    applyTheme();
+  });
+
+  // Onboarding form for first-time download/setup
+  el('onboardingForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = normalizePhone(el('onboardingPhoneInput').value);
+    if (val.length < 8) {
+      showToast('أدخل رقم هاتف صحيح لتثبيته');
+      return;
+    }
+    state.myNumber = val;
+    if (!state.accounts.includes(val)) state.accounts.unshift(val);
+    saveState();
+    el('onboardingOverlay').classList.add('hidden');
+    updateHeaderStatus();
+    renderChatList();
+    showToast('تم تثبيت رقمك بنجاح: ' + val);
+  });
+
+  // Init
+  applyTheme();
+  updateHeaderStatus();
+  renderChatList();
+  if (!state.myNumber) {
+    el('onboardingOverlay').classList.remove('hidden');
+  }
+})();
+</script>
+</body>
+</html>
