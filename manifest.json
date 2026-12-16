@@ -1,11 +1,27 @@
 {
-  "background_color": "#ffffff",
-  "dir": "ltr",
+  "name": "Speed Chat",
+  "short_name": "Speed Chat",
+  "description": "تطبيق مراسلة فورية سريع مع كاميرا الفلاتر",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "name": "Ak chat",
-  "orientation": "any",
-  "scope": "/",
-  "short_name": "aabdelhy220-jpg.github",
-  "start_url": "/",
-  "theme_color": "#ffffff"
+  "orientation": "portrait",
+  "background_color": "#007AFF",
+  "theme_color": "#007AFF",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
