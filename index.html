@@ -284,7 +284,7 @@
       <!-- Message Input Bar -->
       <form id="messageForm" class="bg-white p-2 flex items-center gap-2 shrink-0">
         <input id="messageInput" type="text" data-i18n-placeholder="msgPlaceholder" placeholder="اكتب رسالتك هنا..." class="flex-1 bg-slate-100 rounded-full px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
-        <button id="btnSendMessage" type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white w-10 h-10 rounded-full flex items-center justify-center font-bold shadow shrink-0">➤</button>
+        <button id="btnSendMessage" type="submit" class="bg-[#007AFF] hover:bg-blue-700 text-white w-10 h-10 rounded-full flex items-center justify-center font-bold shadow shrink-0">➤</button>
       </form>
     </section>
 
@@ -579,6 +579,11 @@
     el('modalOverlay').classList.add('hidden');
   }
 
+  function isSignalingMessage(content) {
+    const t = String(content || '');
+    return t.startsWith('AK_CALL__:__') || t.startsWith('SC_CALL__:__');
+  }
+
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, (m) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -859,13 +864,13 @@
           <div class="max-w-[82%] rounded-2xl px-3 py-2 text-xs shadow-sm ${isMe ? 'msg-bubble-out bg-emerald-100 text-slate-900 rounded-tr-none' : 'msg-bubble-in bg-white text-slate-900 rounded-tl-none'}">
             ${m.replyTo ? `<div class="text-[10px] text-emerald-700 border-s-2 border-emerald-500 ps-1.5 mb-1 truncate">${escapeHtml(m.replyTo)}</div>` : ''}
             ${m.imageData ? `<img src="${m.imageData}" alt="Photo" class="rounded-xl mb-1.5 max-h-56 w-auto object-cover border border-black/10" />` : ''}
-            <p class="leading-relaxed whitespace-pre-wrap">${escapeHtml(m.text)}</p>
+            <p class="leading-relaxed whitespace-pre-wrap break-words" style="overflow-wrap:anywhere;">${escapeHtml(m.text)}</p>
             <div class="flex items-center justify-between gap-2 mt-1 text-[9px] opacity-65">
               <span>${escapeHtml(m.time || '')}</span>
               <span class="flex gap-1.5">
                 <button type="button" data-msg-action="reply" data-idx="${idx}" class="hover:opacity-100">↩️</button>
                 <button type="button" data-msg-action="pin" data-idx="${idx}" class="hover:opacity-100">📌</button>
-                ${isMe ? `<button type="button" data-msg-action="del" data-idx="${idx}" class="hover:opacity-100">🗑️</button>` : ''}
+                <button type="button" data-msg-action="del" data-idx="${idx}" class="hover:opacity-100">🗑️</button>
               </span>
             </div>
           </div>
@@ -948,9 +953,10 @@
       });
       if (!res.ok) return;
       const rows = await res.json();
-      if (Array.isArray(rows) && rows.length) {
+      if (Array.isArray(rows)) {
+        const cleanRows = rows.filter(r => !isSignalingMessage(r.content));
         const localImages = chat.messages.filter(m => m.imageData);
-        chat.messages = rows.map(r => ({
+        chat.messages = cleanRows.map(r => ({
           id: String(r.id),
           from: normalizePhone(r.sender_phone),
           to: normalizePhone(r.receiver_phone),
@@ -1082,6 +1088,55 @@
     callTypeActive = '';
   }
 
+  async function deleteEntireChat(chatId) {
+    const chat = state.chats.find(c => c.id === chatId);
+    if (!chat) return;
+    const peer = normalizePhone(chat.phone);
+    const me = normalizePhone(state.myNumber);
+
+    state.chats = state.chats.filter(c => c.id !== chatId);
+    if (activeChatId === chatId) {
+      activeChatId = null;
+      el('chatView').classList.add('hidden');
+      el('homeView').classList.remove('hidden');
+    }
+    saveState();
+    renderChatList();
+
+    if (state.cloudConnected && state.supabaseUrl && state.supabaseKey && me && peer) {
+      try {
+        const url = `${state.supabaseUrl.replace(/\/$/, '')}/rest/v1/messages?or=(and(sender_phone.eq.${me},receiver_phone.eq.${peer}),and(sender_phone.eq.${peer},receiver_phone.eq.${me}))`;
+        await fetch(url, {
+          method: 'DELETE',
+          headers: {
+            'apikey': state.supabaseKey,
+            'Authorization': `Bearer ${state.supabaseKey}`
+          }
+        });
+      } catch (e) {}
+    }
+    showToast(state.lang === 'ar' ? 'تم حذف المحادثة نهائياً' : 'Chat deleted permanently');
+  }
+
+  function openDeleteChatConfirm(chatId) {
+    const chat = state.chats.find(c => c.id === chatId);
+    if (!chat) return;
+    openModal(state.lang === 'ar' ? 'حذف المحادثة' : 'Delete Chat', `
+      <p class="text-xs leading-relaxed">${state.lang === 'ar'
+        ? `هل تريد حذف محادثة <b dir="ltr">${escapeHtml(chat.name || chat.phone)}</b> وجميع رسائلها نهائياً؟`
+        : `Delete the chat with <b dir="ltr">${escapeHtml(chat.name || chat.phone)}</b> and all its messages permanently?`}</p>
+      <div class="flex gap-2">
+        <button id="btnConfirmDelChat" type="button" class="flex-1 py-2 bg-rose-600 text-white rounded-xl font-bold text-xs">🗑️ ${state.lang === 'ar' ? 'حذف نهائي' : 'Delete'}</button>
+        <button id="btnCancelDelChat" type="button" class="modal-soft-card flex-1 py-2 bg-slate-100 border border-slate-200 rounded-xl font-bold text-xs">${state.lang === 'ar' ? 'إلغاء' : 'Cancel'}</button>
+      </div>
+    `);
+    el('btnConfirmDelChat').addEventListener('click', () => {
+      closeModal();
+      deleteEntireChat(chatId);
+    });
+    el('btnCancelDelChat').addEventListener('click', closeModal);
+  }
+
   // Event Listeners
   el('btnMenuToggle').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1134,7 +1189,34 @@
     });
   });
 
+  let pressTimer = null;
+  let longPressed = false;
+  el('chatList').addEventListener('pointerdown', (e) => {
+    const item = e.target.closest('.chat-item');
+    if (!item) return;
+    longPressed = false;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      longPressed = true;
+      openDeleteChatConfirm(item.dataset.chatId);
+    }, 550);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(evt => {
+    el('chatList').addEventListener(evt, () => clearTimeout(pressTimer));
+  });
+  el('chatList').addEventListener('contextmenu', (e) => {
+    const item = e.target.closest('.chat-item');
+    if (item) {
+      e.preventDefault();
+      clearTimeout(pressTimer);
+      openDeleteChatConfirm(item.dataset.chatId);
+    }
+  });
   el('chatList').addEventListener('click', (e) => {
+    if (longPressed) {
+      longPressed = false;
+      return;
+    }
     const item = e.target.closest('.chat-item');
     if (item) openChat(item.dataset.chatId);
   });
@@ -1174,9 +1256,20 @@
       renderPinned(chat);
       showToast(state.lang === 'ar' ? 'تم تثبيت الرسالة' : 'Message pinned');
     } else if (act === 'del') {
-      chat.messages.splice(idx, 1);
+      const removed = chat.messages.splice(idx, 1)[0];
       saveState();
       renderMessages(chat);
+      renderChatList();
+      if (removed && removed.id && !String(removed.id).startsWith('loc_') && state.cloudConnected && state.supabaseUrl && state.supabaseKey) {
+        fetch(`${state.supabaseUrl.replace(/\/$/, '')}/rest/v1/messages?id=eq.${encodeURIComponent(removed.id)}`, {
+          method: 'DELETE',
+          headers: {
+            'apikey': state.supabaseKey,
+            'Authorization': `Bearer ${state.supabaseKey}`
+          }
+        }).catch(() => {});
+      }
+      showToast(state.lang === 'ar' ? 'تم حذف الرسالة' : 'Message deleted');
     }
   });
 
@@ -1622,6 +1715,7 @@
         <button id="btnShareContact" type="button" class="modal-soft-card w-full py-2 bg-slate-100 rounded-xl font-bold text-xs border border-slate-200">📤 ${state.lang === 'ar' ? 'مشاركة الرقم' : 'Share Number'}</button>
         <button id="btnLockChat" type="button" class="w-full py-2 bg-amber-100 text-amber-900 rounded-xl font-bold text-xs">🔒 ${chat.pin ? (state.lang === 'ar' ? 'إزالة قفل المحادثة' : 'Remove PIN Lock') : (state.lang === 'ar' ? 'قفل المحادثة برقم سري (1234)' : 'Lock Chat (PIN 1234)')}</button>
         <button id="btnBlockChat" type="button" class="w-full py-2 bg-rose-100 text-rose-700 rounded-xl font-bold text-xs">🚫 ${chat.blocked ? (state.lang === 'ar' ? 'إلغاء الحظر' : 'Unblock') : (state.lang === 'ar' ? 'حظر الرقم' : 'Block Contact')}</button>
+        <button id="btnDeleteChatFromModal" type="button" class="w-full py-2 bg-rose-600 text-white rounded-xl font-bold text-xs">🗑️ ${state.lang === 'ar' ? 'حذف المحادثة نهائياً' : 'Delete Chat Permanently'}</button>
       </div>
     `);
     el('btnSaveContact').addEventListener('click', () => {
@@ -1652,6 +1746,9 @@
       el('chatContactSub').textContent = chat.blocked ? tr('blocked') : chat.phone;
       closeModal();
       showToast(chat.blocked ? (state.lang === 'ar' ? 'تم حظر الرقم' : 'Contact blocked') : (state.lang === 'ar' ? 'تم إلغاء الحظر' : 'Contact unblocked'));
+    });
+    el('btnDeleteChatFromModal').addEventListener('click', () => {
+      openDeleteChatConfirm(chat.id);
     });
   });
 
@@ -1848,6 +1945,7 @@
       let changed = false;
       const grouped = {};
       for (const r of rows) {
+        if (isSignalingMessage(r.content)) continue;
         const s = normalizePhone(r.sender_phone);
         const rec = normalizePhone(r.receiver_phone);
         const peer = s === me ? rec : s;
@@ -1910,6 +2008,13 @@
   }
 
   // Init
+  // Clean any old WebRTC signaling rows already cached locally
+  state.chats.forEach(c => {
+    if (Array.isArray(c.messages)) {
+      c.messages = c.messages.filter(m => !isSignalingMessage(m.text));
+    }
+  });
+  saveState();
   applyTheme();
   applyLanguage();
   if (!state.myNumber) {
