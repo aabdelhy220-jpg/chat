@@ -1,11 +1,9 @@
 {
   "name": "Speed Chat",
   "short_name": "Speed Chat",
-  "description": "تطبيق مراسلة فورية سريع مع كاميرا الفلاتر",
-  "start_url": "./",
-  "scope": "./",
+  "description": "تطبيق المراسلة السريع Speed Chat",
+  "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#007AFF",
   "theme_color": "#007AFF",
   "lang": "ar",
