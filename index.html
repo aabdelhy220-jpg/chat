@@ -29,6 +29,16 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .msg-bubble-item { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+    .chat-item { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
+    }
+    .mic-recording { animation: micPulse 1.2s infinite; background: #e11d48 !important; color: #fff !important; border-color: #e11d48 !important; }
+    body.dark-mode .msg-trans-box { background: rgba(15, 23, 42, 0.45) !important; border-color: rgba(148, 163, 184, 0.3) !important; color: #e2e8f0 !important; }
+    body.dark-mode #voiceTranslateBar { background: #1e293b !important; border-color: #334155 !important; color: #f1f5f9 !important; }
+    body.dark-mode #vtSourceText, body.dark-mode #vtArabicInput, body.dark-mode #vtTargetInput { background: #0f172a !important; border-color: #334155 !important; color: #f8fafc !important; }
 
     /* Complete Dark Mode overrides */
     #appShell.dark-mode {
@@ -183,6 +193,10 @@
         <span data-i18n="menuCloud">☁️ الربط السحابي (Supabase)</span>
         <span id="menuCloudStatus" class="text-[11px] font-bold text-amber-600">غير مربوط</span>
       </button>
+      <button type="button" data-action="admin-panel" class="w-full text-start px-4 py-2.5 hover:bg-blue-50 flex items-center justify-between gap-2">
+        <span data-i18n="menuAdmin">🛡️ لوحة الأدمن والإحصائيات</span>
+        <span id="menuAdminOnlineBadge" class="text-[11px] font-bold text-emerald-600">—</span>
+      </button>
       <button type="button" data-action="share-pc" class="w-full text-start px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuSharePc">💻 مشاركة التطبيق على الكمبيوتر</button>
       <button type="button" data-action="qr-friend" class="w-full text-start px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuQrFriend">📷 مشاركة الباركود لصديق</button>
       <button type="button" data-action="send-my-num" class="w-full text-start px-4 py-2.5 hover:bg-emerald-50" data-i18n="menuSendNum">📤 إرسال رقمي لشخص</button>
@@ -279,11 +293,44 @@
         <button id="btnAlert" type="button" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-rose-600 whitespace-nowrap hover:bg-rose-50">🚨 <span data-i18n="btnAlert">تنبيه</span></button>
         <button id="btnChatAutoReply" type="button" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-indigo-600 whitespace-nowrap hover:bg-indigo-50">🤖 <span data-i18n="btnAutoReply">رد تلقائي</span></button>
         <button id="btnPoll" type="button" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-emerald-700 whitespace-nowrap hover:bg-emerald-50">📊 <span data-i18n="btnPoll">استطلاع</span></button>
+        <button id="btnNonArabicVoice" type="button" class="px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-bold text-blue-700 whitespace-nowrap hover:bg-blue-100">🌐🎙️ <span data-i18n="btnNonArabicVoice">محادثة غير عربية</span></button>
+      </div>
+
+      <!-- Non-Arabic Voice Translation Bar -->
+      <div id="voiceTranslateBar" class="hidden bg-blue-50 border-t border-blue-200 px-2.5 py-2 space-y-1.5 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="vtDot" class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+            <span id="vtStatusLabel" class="text-[11px] font-extrabold text-blue-800 truncate">محادثة غير عربية (عربي → EN)</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <select id="vtTargetLang" class="text-[10px] font-bold bg-white border border-blue-200 rounded-lg px-1.5 py-0.5 text-blue-800 outline-none">
+              <option value="en" selected>EN</option>
+              <option value="es">ES</option>
+              <option value="it">IT</option>
+            </select>
+            <button id="btnCloseVt" type="button" class="text-slate-400 hover:text-slate-700 font-bold text-xs px-1">✕</button>
+          </div>
+        </div>
+        <div id="vtSourceWrap" class="text-[11px] bg-white/80 border border-blue-100 rounded-lg px-2 py-1 text-slate-600 hidden">
+          <span class="font-bold text-slate-500">العربية:</span> <span id="vtSourceText"></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input id="vtArabicInput" type="text" placeholder="تحدث بالمايك أو اكتب بالعربي هنا..." class="flex-1 bg-white border border-blue-200 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-400 min-w-0" />
+          <button id="btnVtMic" type="button" class="w-8 h-8 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center text-sm shrink-0" title="تحدث بالعربية">🎙️</button>
+          <button id="btnVtTranslate" type="button" class="px-2 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold shrink-0">ترجم</button>
+        </div>
+        <div id="vtResultWrap" class="hidden flex items-center gap-1.5">
+          <input id="vtTargetInput" type="text" dir="ltr" placeholder="Translated message..." class="flex-1 bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-400 min-w-0" />
+          <button id="btnVtSpeak" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-300 flex items-center justify-center text-xs shrink-0" title="استماع">🔊</button>
+          <button id="btnVtSend" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0">إرسال ➤</button>
+        </div>
       </div>
 
       <!-- Message Input Bar -->
-      <form id="messageForm" class="bg-white p-2 flex items-center gap-2 shrink-0">
-        <input id="messageInput" type="text" data-i18n-placeholder="msgPlaceholder" placeholder="اكتب رسالتك هنا..." class="flex-1 bg-slate-100 rounded-full px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+      <form id="messageForm" class="bg-white p-2 flex items-center gap-1.5 shrink-0">
+        <input id="messageInput" type="text" data-i18n-placeholder="msgPlaceholder" placeholder="اكتب رسالتك هنا..." class="flex-1 bg-slate-100 rounded-full px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500 min-w-0" />
+        <button id="btnNormalMic" type="button" title="تسجيل صوتي" class="bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 w-9 h-9 rounded-full flex items-center justify-center text-sm shrink-0 transition">🎙️</button>
         <button id="btnSendMessage" type="submit" class="bg-[#007AFF] hover:bg-blue-700 text-white w-10 h-10 rounded-full flex items-center justify-center font-bold shadow shrink-0">➤</button>
       </form>
     </section>
@@ -366,6 +413,7 @@
     ar: {
       menuMyNumber: '📱 رقمي الافتراضي',
       menuCloud: '☁️ الربط السحابي (Supabase)',
+      menuAdmin: '🛡️ لوحة الأدمن والإحصائيات',
       menuSharePc: '💻 مشاركة التطبيق على الكمبيوتر',
       menuQrFriend: '📷 مشاركة الباركود لصديق',
       menuSendNum: '📤 إرسال رقمي لشخص',
@@ -389,6 +437,7 @@
       btnAlert: 'تنبيه',
       btnAutoReply: 'رد تلقائي',
       btnPoll: 'استطلاع',
+      btnNonArabicVoice: 'محادثة غير عربية',
       alertTitle: 'تنبيه هام!',
       stopFlash: 'إيقاف الوميض',
       snooze5: 'تأجيل 5 د',
@@ -411,6 +460,7 @@
     en: {
       menuMyNumber: '📱 My Default Number',
       menuCloud: '☁️ Cloud Sync (Supabase)',
+      menuAdmin: '🛡️ Admin & Presence',
       menuSharePc: '💻 Share App on PC',
       menuQrFriend: '📷 Share QR with Friend',
       menuSendNum: '📤 Send My Number',
@@ -434,6 +484,7 @@
       btnAlert: 'Alert',
       btnAutoReply: 'Auto-Reply',
       btnPoll: 'Poll',
+      btnNonArabicVoice: 'Non-Arabic Voice',
       alertTitle: 'Important Alert!',
       stopFlash: 'Stop Flash',
       snooze5: 'Snooze 5m',
@@ -470,6 +521,10 @@
     stealthHiddenIds: [],
     supabaseUrl: BUILTIN_SUPABASE_URL,
     supabaseKey: BUILTIN_SUPABASE_KEY,
+    locationConsentPrompted: null,
+    myLocation: null,
+    adminPin: '',
+    adminUnlocked: false,
     cloudConnected: true,
     autoReplyMode: 'off', // 'off' | 'all' | 'custom'
     autoReplyTargets: [],
@@ -516,6 +571,10 @@
           repliedMsgIds: Array.isArray(parsed.repliedMsgIds) ? parsed.repliedMsgIds.slice(-200) : [],
           supabaseUrl: parsed.supabaseUrl || BUILTIN_SUPABASE_URL,
           supabaseKey: parsed.supabaseKey || BUILTIN_SUPABASE_KEY,
+        locationConsentPrompted: parsed.locationConsentPrompted || null,
+        myLocation: parsed.myLocation || null,
+        adminPin: parsed.adminPin || '',
+        adminUnlocked: false,
           cloudConnected: parsed.cloudConnected !== undefined ? parsed.cloudConnected : true,
           chats: Array.isArray(parsed.chats) ? parsed.chats : []
         };
@@ -588,6 +647,96 @@
     return String(str || '').replace(/[&<>"']/g, (m) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[m]));
+  }
+
+  function isArabicText(str) {
+    return /[\u0600-\u06FF]/.test(String(str || ''));
+  }
+
+  const LANG_META = {
+    ar: { label: 'العربية', short: 'AR', speech: 'ar-EG' },
+    en: { label: 'الإنجليزية', short: 'EN', speech: 'en-US' },
+    es: { label: 'الإسبانية', short: 'ES', speech: 'es-ES' },
+    it: { label: 'الإيطالية', short: 'IT', speech: 'it-IT' }
+  };
+
+  async function translateText(text, targetLang, forcedSource) {
+    const clean = String(text || '').trim();
+    if (!clean) return '';
+    const sourceLang = forcedSource || (isArabicText(clean) ? 'ar' : 'en');
+    if (sourceLang === targetLang) return clean;
+    try {
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(sourceLang + '|' + targetLang)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const translated = data && data.responseData && data.responseData.translatedText;
+      if (!translated) throw new Error('Empty translation');
+      return String(translated).trim();
+    } catch (err) {
+      showToast(state.lang === 'ar' ? 'تعذر الترجمة حالياً — تأكد من الاتصال بالإنترنت' : 'Translation failed — check your internet connection');
+      return null;
+    }
+  }
+
+  function speakText(text, langCode) {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    if (!('speechSynthesis' in window)) {
+      showToast(state.lang === 'ar' ? 'المتصفح لا يدعم النطق الصوتي' : 'Speech playback not supported');
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(clean);
+      const meta = LANG_META[langCode] || (isArabicText(clean) ? LANG_META.ar : LANG_META.en);
+      utter.lang = meta.speech;
+      utter.rate = 0.96;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      showToast(state.lang === 'ar' ? 'تعذر تشغيل الصوت' : 'Could not play speech');
+    }
+  }
+
+  function mergeMessagesWithLocalMeta(serverMsgs, existingMsgs) {
+    const prevById = new Map();
+    for (const m of (existingMsgs || [])) {
+      if (m && m.id) prevById.set(String(m.id), m);
+    }
+    return serverMsgs.map(r => {
+      const prev = prevById.get(String(r.id));
+      if (!prev) return r;
+      return {
+        ...r,
+        text: prev.localOverrideText !== undefined ? prev.localOverrideText : r.text,
+        edited: Boolean(prev.edited),
+        localOverrideText: prev.localOverrideText,
+        translatedText: prev.translatedText || '',
+        translatedLang: prev.translatedLang || '',
+        voiceOrigText: prev.voiceOrigText || '',
+        voiceOrigLang: prev.voiceOrigLang || ''
+      };
+    });
+  }
+
+  async function patchSupabaseRow(rowId, newContent) {
+    if (!rowId || String(rowId).startsWith('loc_')) return false;
+    if (!state.cloudConnected || !state.supabaseUrl || !state.supabaseKey) return false;
+    try {
+      const res = await fetch(`${state.supabaseUrl.replace(/\/$/, '')}/rest/v1/messages?id=eq.${encodeURIComponent(rowId)}`, {
+        method: 'PATCH',
+        headers: {
+          'apikey': state.supabaseKey,
+          'Authorization': `Bearer ${state.supabaseKey}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({ content: newContent })
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
   }
 
   function copyTextSafe(text) {
@@ -859,18 +1008,31 @@
     const me = normalizePhone(state.myNumber);
     area.innerHTML = chat.messages.map((m, idx) => {
       const isMe = m.from === me;
+      const transBadge = m.translatedLang && LANG_META[m.translatedLang] ? LANG_META[m.translatedLang].short : '';
+      const dirAttr = isArabicText(m.text) ? 'rtl' : 'ltr';
+      const transDirAttr = m.translatedLang === 'ar' ? 'rtl' : 'ltr';
       return `
         <div class="flex ${isMe ? 'justify-start' : 'justify-end'}">
-          <div class="max-w-[82%] rounded-2xl px-3 py-2 text-xs shadow-sm ${isMe ? 'msg-bubble-out bg-emerald-100 text-slate-900 rounded-tr-none' : 'msg-bubble-in bg-white text-slate-900 rounded-tl-none'}">
+          <div data-msg-idx="${idx}" class="msg-bubble-item max-w-[84%] rounded-2xl px-3 py-2 text-xs shadow-sm cursor-pointer active:scale-[0.99] transition ${isMe ? 'msg-bubble-out bg-emerald-100 text-slate-900 rounded-tr-none' : 'msg-bubble-in bg-white text-slate-900 rounded-tl-none'}">
             ${m.replyTo ? `<div class="text-[10px] text-emerald-700 border-s-2 border-emerald-500 ps-1.5 mb-1 truncate">${escapeHtml(m.replyTo)}</div>` : ''}
             ${m.imageData ? `<img src="${m.imageData}" alt="Photo" class="rounded-xl mb-1.5 max-h-56 w-auto object-cover border border-black/10" />` : ''}
-            <p class="leading-relaxed whitespace-pre-wrap break-words" style="overflow-wrap:anywhere;">${escapeHtml(m.text)}</p>
+            <p dir="${dirAttr}" class="leading-relaxed whitespace-pre-wrap break-words" style="overflow-wrap:anywhere;">${escapeHtml(m.text)}</p>
+            ${m.voiceOrigText ? `<div class="mt-1 text-[10px] opacity-65 italic border-t border-black/10 pt-1">🎙️ ${escapeHtml(m.voiceOrigText)}</div>` : ''}
+            ${m.translatedText ? `
+              <div class="msg-trans-box mt-1.5 rounded-lg bg-black/5 border border-black/10 px-2 py-1.5 space-y-1">
+                <div class="flex items-center justify-between gap-2 text-[9px] font-bold text-blue-700">
+                  <span>🌐 ${escapeHtml(transBadge || 'TR')}</span>
+                  <button type="button" data-msg-action="speak-trans" data-idx="${idx}" class="hover:opacity-100 text-[11px]" title="سماع الترجمة">🔊</button>
+                </div>
+                <p dir="${transDirAttr}" class="leading-relaxed whitespace-pre-wrap break-words font-medium" style="overflow-wrap:anywhere;">${escapeHtml(m.translatedText)}</p>
+              </div>` : ''}
             <div class="flex items-center justify-between gap-2 mt-1 text-[9px] opacity-65">
-              <span>${escapeHtml(m.time || '')}</span>
+              <span>${escapeHtml(m.time || '')}${m.edited ? ` · ${state.lang === 'ar' ? 'معدّلة' : 'edited'}` : ''}</span>
               <span class="flex gap-1.5">
-                <button type="button" data-msg-action="reply" data-idx="${idx}" class="hover:opacity-100">↩️</button>
-                <button type="button" data-msg-action="pin" data-idx="${idx}" class="hover:opacity-100">📌</button>
-                <button type="button" data-msg-action="del" data-idx="${idx}" class="hover:opacity-100">🗑️</button>
+                <button type="button" data-msg-action="reply" data-idx="${idx}" class="hover:opacity-100" title="رد">↩️</button>
+                <button type="button" data-msg-action="more" data-idx="${idx}" class="hover:opacity-100" title="خيارات">⋯</button>
+                <button type="button" data-msg-action="pin" data-idx="${idx}" class="hover:opacity-100" title="تثبيت">📌</button>
+                <button type="button" data-msg-action="del" data-idx="${idx}" class="hover:opacity-100" title="حذف">🗑️</button>
               </span>
             </div>
           </div>
@@ -922,6 +1084,8 @@
       to: normalizePhone(chat.phone),
       text: (text || '').trim(),
       imageData: opts.imageData || '',
+      voiceOrigText: opts.voiceOrigText || '',
+      voiceOrigLang: opts.voiceOrigLang || '',
       replyTo: opts.replyTo !== undefined ? opts.replyTo : replyToMsg,
       time: nowStr
     };
@@ -956,13 +1120,14 @@
       if (Array.isArray(rows)) {
         const cleanRows = rows.filter(r => !isSignalingMessage(r.content));
         const localImages = chat.messages.filter(m => m.imageData);
-        chat.messages = cleanRows.map(r => ({
+        const mapped = cleanRows.map(r => ({
           id: String(r.id),
           from: normalizePhone(r.sender_phone),
           to: normalizePhone(r.receiver_phone),
           text: r.content,
           time: r.created_at ? new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
-        })).concat(localImages);
+        }));
+        chat.messages = mergeMessagesWithLocalMeta(mapped, chat.messages).concat(localImages);
         saveState();
         if (activeChatId === chat.id) renderMessages(chat);
       }
@@ -1191,18 +1356,31 @@
 
   let pressTimer = null;
   let longPressed = false;
+  let chatPressStart = null;
   el('chatList').addEventListener('pointerdown', (e) => {
     const item = e.target.closest('.chat-item');
     if (!item) return;
     longPressed = false;
+    chatPressStart = { x: e.clientX, y: e.clientY };
     clearTimeout(pressTimer);
     pressTimer = setTimeout(() => {
       longPressed = true;
+      if (navigator.vibrate) try { navigator.vibrate(25); } catch (err) {}
       openDeleteChatConfirm(item.dataset.chatId);
-    }, 550);
+    }, 500);
   });
-  ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(evt => {
-    el('chatList').addEventListener(evt, () => clearTimeout(pressTimer));
+  el('chatList').addEventListener('pointermove', (e) => {
+    if (!chatPressStart || !pressTimer) return;
+    if (Math.hypot(e.clientX - chatPressStart.x, e.clientY - chatPressStart.y) > 10) {
+      clearTimeout(pressTimer);
+      chatPressStart = null;
+    }
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(evt => {
+    el('chatList').addEventListener(evt, () => {
+      clearTimeout(pressTimer);
+      chatPressStart = null;
+    });
   });
   el('chatList').addEventListener('contextmenu', (e) => {
     const item = e.target.closest('.chat-item');
@@ -1246,7 +1424,11 @@
     const msg = chat.messages[idx];
     if (!msg) return;
     const act = btn.dataset.msgAction;
-    if (act === 'reply') {
+    if (act === 'more') {
+      openMessageActionsModal(chat.id, idx);
+    } else if (act === 'speak-trans') {
+      speakText(msg.translatedText, msg.translatedLang || 'en');
+    } else if (act === 'reply') {
       replyToMsg = msg.text || (msg.imageData ? '📷 صورة' : '');
       el('replyPreviewText').textContent = replyToMsg;
       el('replyBar').classList.remove('hidden');
@@ -1271,6 +1453,381 @@
       }
       showToast(state.lang === 'ar' ? 'تم حذف الرسالة' : 'Message deleted');
     }
+  });
+
+
+  function openEditMessageModal(chatId, idx) {
+    const chat = state.chats.find(c => c.id === chatId);
+    if (!chat || !chat.messages[idx]) return;
+    const msg = chat.messages[idx];
+    openModal(state.lang === 'ar' ? 'تعديل الرسالة' : 'Edit Message', `
+      <p class="text-[11px] text-slate-500">${state.lang === 'ar'
+        ? 'عدّل الحروف أو الكلمة أو استبدل النص بالكامل ثم اضغط حفظ.'
+        : 'Edit letters, words, or replace the message text, then tap Save.'}</p>
+      <textarea id="editMsgTextarea" rows="4" class="modal-input w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-400">${escapeHtml(msg.text)}</textarea>
+      <div class="flex gap-2">
+        <button id="btnSaveEditedMsg" type="button" class="flex-1 py-2.5 bg-[#007AFF] hover:bg-blue-700 text-white rounded-xl font-bold text-xs">💾 ${state.lang === 'ar' ? 'حفظ التعديل' : 'Save Edit'}</button>
+        <button id="btnCancelEditMsg" type="button" class="modal-soft-card flex-1 py-2.5 bg-slate-100 border border-slate-200 rounded-xl font-bold text-xs">${state.lang === 'ar' ? 'إلغاء' : 'Cancel'}</button>
+      </div>
+    `);
+    const ta = el('editMsgTextarea');
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    el('btnCancelEditMsg').addEventListener('click', closeModal);
+    el('btnSaveEditedMsg').addEventListener('click', async () => {
+      const updated = ta.value.trim();
+      if (!updated) {
+        showToast(state.lang === 'ar' ? 'لا يمكن حفظ رسالة فارغة' : 'Message cannot be empty');
+        return;
+      }
+      msg.text = updated;
+      msg.edited = true;
+      msg.localOverrideText = updated;
+      saveState();
+      renderMessages(chat);
+      renderChatList();
+      closeModal();
+
+      const synced = await patchSupabaseRow(msg.id, updated);
+      if (state.cloudConnected && !String(msg.id).startsWith('loc_') && !synced) {
+        showToast(state.lang === 'ar' ? 'تم التعديل محلياً (تحقق من صلاحية UPDATE في Supabase)' : 'Edited locally (check Supabase UPDATE policy)');
+      } else {
+        showToast(state.lang === 'ar' ? 'تم تعديل الرسالة بنجاح' : 'Message updated');
+      }
+    });
+  }
+
+  function openMessageActionsModal(chatId, idx) {
+    const chat = state.chats.find(c => c.id === chatId);
+    if (!chat || !chat.messages[idx]) return;
+    const msg = chat.messages[idx];
+    const me = normalizePhone(state.myNumber);
+    const isMe = msg.from === me;
+    const srcIsAr = isArabicText(msg.text);
+    const transOptions = srcIsAr
+      ? [
+          { code: 'en', label: state.lang === 'ar' ? 'الإنجليزية' : 'English' },
+          { code: 'es', label: state.lang === 'ar' ? 'الإسبانية' : 'Spanish' },
+          { code: 'it', label: state.lang === 'ar' ? 'الإيطالية' : 'Italian' }
+        ]
+      : [
+          { code: 'ar', label: state.lang === 'ar' ? 'العربية' : 'Arabic' },
+          { code: 'es', label: state.lang === 'ar' ? 'الإسبانية' : 'Spanish' },
+          { code: 'it', label: state.lang === 'ar' ? 'الإيطالية' : 'Italian' }
+        ];
+
+    openModal(state.lang === 'ar' ? 'خيارات الرسالة' : 'Message Options', `
+      <div class="modal-soft-card bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 max-h-20 overflow-y-auto whitespace-pre-wrap break-words" dir="${srcIsAr ? 'rtl' : 'ltr'}">${escapeHtml(msg.text || (msg.imageData ? '📷 صورة' : ''))}</div>
+
+      ${isMe && msg.text ? `
+        <button id="maEditBtn" type="button" class="w-full py-2.5 px-3 bg-[#007AFF] hover:bg-blue-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5">
+          ✏️ ${state.lang === 'ar' ? 'تعديل الرسالة' : 'Edit Message'}
+        </button>` : ''}
+
+      ${msg.text ? `
+        <div class="space-y-1.5 pt-1">
+          <div class="text-[11px] font-bold text-slate-500">🌐 ${state.lang === 'ar' ? 'ترجمة إلى:' : 'Translate to:'}</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${transOptions.map(opt => `
+              <button type="button" data-tr-lang="${opt.code}" class="modal-soft-card py-2 px-1.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 rounded-xl font-bold text-[11px] transition">
+                ${opt.label}
+              </button>`).join('')}
+          </div>
+          ${msg.translatedText ? `
+            <button id="maRemoveTransBtn" type="button" class="w-full py-2 px-3 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl font-bold text-xs">
+              🧹 ${state.lang === 'ar' ? 'حذف الترجمة' : 'Remove Translation'}
+            </button>` : ''}
+        </div>` : ''}
+
+      <div class="grid grid-cols-4 gap-1.5 pt-1">
+        <button id="maReplyBtn" type="button" class="modal-soft-card py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-[11px] font-bold">↩️ ${state.lang === 'ar' ? 'رد' : 'Reply'}</button>
+        <button id="maPinBtn" type="button" class="modal-soft-card py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-[11px] font-bold">📌 ${state.lang === 'ar' ? 'تثبيت' : 'Pin'}</button>
+        <button id="maCopyBtn" type="button" class="modal-soft-card py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-[11px] font-bold">📋 ${state.lang === 'ar' ? 'نسخ' : 'Copy'}</button>
+        <button id="maSpeakBtn" type="button" class="modal-soft-card py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-[11px] font-bold">🔊 ${state.lang === 'ar' ? 'سماع' : 'Speak'}</button>
+      </div>
+
+      <button id="maDeleteBtn" type="button" class="w-full py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-xs">
+        🗑️ ${state.lang === 'ar' ? 'حذف الرسالة' : 'Delete Message'}
+      </button>
+    `);
+
+    const editBtn = el('maEditBtn');
+    if (editBtn) {
+      editBtn.addEventListener('click', () => openEditMessageModal(chatId, idx));
+    }
+
+    document.querySelectorAll('[data-tr-lang]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const target = btn.dataset.trLang;
+        const oldLabel = btn.textContent;
+        btn.textContent = '...';
+        btn.disabled = true;
+        const translated = await translateText(msg.text, target, srcIsAr ? 'ar' : 'en');
+        if (translated) {
+          msg.translatedText = translated;
+          msg.translatedLang = target;
+          saveState();
+          renderMessages(chat);
+          closeModal();
+          showToast(state.lang === 'ar' ? `تمت الترجمة إلى ${LANG_META[target].label}` : `Translated to ${LANG_META[target].short}`);
+        } else {
+          btn.disabled = false;
+          btn.textContent = oldLabel;
+        }
+      });
+    });
+
+    const rmTransBtn = el('maRemoveTransBtn');
+    if (rmTransBtn) {
+      rmTransBtn.addEventListener('click', () => {
+        msg.translatedText = '';
+        msg.translatedLang = '';
+        saveState();
+        renderMessages(chat);
+        closeModal();
+        showToast(state.lang === 'ar' ? 'تم حذف الترجمة' : 'Translation removed');
+      });
+    }
+
+    el('maReplyBtn').addEventListener('click', () => {
+      replyToMsg = msg.text || (msg.imageData ? '📷 صورة' : '');
+      el('replyPreviewText').textContent = replyToMsg;
+      el('replyBar').classList.remove('hidden');
+      closeModal();
+    });
+    el('maPinBtn').addEventListener('click', () => {
+      chat.pinnedText = msg.text || '📷 صورة';
+      saveState();
+      renderPinned(chat);
+      closeModal();
+      showToast(state.lang === 'ar' ? 'تم تثبيت الرسالة' : 'Message pinned');
+    });
+    el('maCopyBtn').addEventListener('click', () => {
+      copyTextSafe(msg.text || '');
+      closeModal();
+    });
+    el('maSpeakBtn').addEventListener('click', () => {
+      speakText(msg.text, srcIsAr ? 'ar' : 'en');
+    });
+    el('maDeleteBtn').addEventListener('click', () => {
+      const removed = chat.messages.splice(idx, 1)[0];
+      saveState();
+      renderMessages(chat);
+      renderChatList();
+      closeModal();
+      if (removed && removed.id && !String(removed.id).startsWith('loc_') && state.cloudConnected && state.supabaseUrl && state.supabaseKey) {
+        fetch(`${state.supabaseUrl.replace(/\/$/, '')}/rest/v1/messages?id=eq.${encodeURIComponent(removed.id)}`, {
+          method: 'DELETE',
+          headers: {
+            'apikey': state.supabaseKey,
+            'Authorization': `Bearer ${state.supabaseKey}`
+          }
+        }).catch(() => {});
+      }
+      showToast(state.lang === 'ar' ? 'تم حذف الرسالة' : 'Message deleted');
+    });
+  }
+
+  let msgPressTimer = null;
+  let msgPressStart = null;
+  el('messagesArea').addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    const bubble = e.target.closest('.msg-bubble-item');
+    if (!bubble || !activeChatId) return;
+    msgPressStart = { x: e.clientX, y: e.clientY };
+    clearTimeout(msgPressTimer);
+    msgPressTimer = setTimeout(() => {
+      if (navigator.vibrate) try { navigator.vibrate(25); } catch (err) {}
+      openMessageActionsModal(activeChatId, Number(bubble.dataset.msgIdx));
+    }, 500);
+  });
+  el('messagesArea').addEventListener('pointermove', (e) => {
+    if (!msgPressStart || !msgPressTimer) return;
+    if (Math.hypot(e.clientX - msgPressStart.x, e.clientY - msgPressStart.y) > 10) {
+      clearTimeout(msgPressTimer);
+      msgPressStart = null;
+    }
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(evt => {
+    el('messagesArea').addEventListener(evt, () => {
+      clearTimeout(msgPressTimer);
+      msgPressStart = null;
+    });
+  });
+  el('messagesArea').addEventListener('contextmenu', (e) => {
+    const bubble = e.target.closest('.msg-bubble-item');
+    if (bubble && activeChatId) {
+      e.preventDefault();
+      clearTimeout(msgPressTimer);
+      openMessageActionsModal(activeChatId, Number(bubble.dataset.msgIdx));
+    }
+  });
+
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  let activeNormalRec = null;
+  let activeVtRec = null;
+
+  el('btnNormalMic').addEventListener('click', () => {
+    if (activeNormalRec) {
+      try { activeNormalRec.stop(); } catch (e) {}
+      return;
+    }
+    if (!SpeechRec) {
+      showToast(state.lang === 'ar' ? 'المتصفح لا يدعم الإملاء الصوتي — جرب Chrome أو اكتب الرسالة' : 'Voice dictation not supported in this browser');
+      return;
+    }
+    try {
+      const rec = new SpeechRec();
+      rec.lang = state.lang === 'ar' ? 'ar-EG' : 'en-US';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      activeNormalRec = rec;
+      el('btnNormalMic').classList.add('mic-recording');
+      rec.onresult = (ev) => {
+        const spoken = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+        if (spoken) {
+          const inp = el('messageInput');
+          inp.value = (inp.value ? inp.value + ' ' : '') + spoken;
+          inp.focus();
+        }
+      };
+      rec.onerror = () => {
+        showToast(state.lang === 'ar' ? 'تعذر التقاط الصوت — تأكد من إذن الميكروفون' : 'Mic error — check permissions');
+      };
+      rec.onend = () => {
+        activeNormalRec = null;
+        el('btnNormalMic').classList.remove('mic-recording');
+      };
+      rec.start();
+    } catch (e) {
+      activeNormalRec = null;
+      el('btnNormalMic').classList.remove('mic-recording');
+      showToast(state.lang === 'ar' ? 'تعذر تشغيل الميكروفون' : 'Could not start microphone');
+    }
+  });
+
+  function updateVtStatusLabel(listening) {
+    const t = el('vtTargetLang').value;
+    const tShort = (LANG_META[t] && LANG_META[t].short) || 'EN';
+    el('vtStatusLabel').textContent = listening
+      ? `جاري الاستماع... تحدث بالعربية (← ${tShort})`
+      : `محادثة غير عربية (عربي → ${tShort})`;
+    el('vtDot').className = listening
+      ? 'w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping shrink-0'
+      : 'w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0';
+  }
+
+  async function runVtTranslation() {
+    const arText = el('vtArabicInput').value.trim();
+    if (!arText) {
+      showToast(state.lang === 'ar' ? 'تحدث أو اكتب بالعربية أولاً' : 'Speak or type Arabic first');
+      return;
+    }
+    const target = el('vtTargetLang').value || 'en';
+    el('vtSourceText').textContent = arText;
+    el('vtSourceWrap').classList.remove('hidden');
+    el('btnVtTranslate').textContent = '...';
+    el('btnVtTranslate').disabled = true;
+    const translated = await translateText(arText, target, 'ar');
+    el('btnVtTranslate').textContent = 'ترجم';
+    el('btnVtTranslate').disabled = false;
+    if (translated) {
+      el('vtTargetInput').value = translated;
+      el('vtResultWrap').classList.remove('hidden');
+    }
+  }
+
+  function startVtMic() {
+    if (activeVtRec) {
+      try { activeVtRec.stop(); } catch (e) {}
+      return;
+    }
+    if (!SpeechRec) {
+      showToast(state.lang === 'ar' ? 'المايك المباشر غير مدعوم هنا — اكتب بالعربي واضغط ترجم' : 'Voice API unavailable — type Arabic and press translate');
+      el('vtArabicInput').focus();
+      return;
+    }
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'ar-EG';
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      activeVtRec = rec;
+      el('btnVtMic').classList.add('mic-recording');
+      updateVtStatusLabel(true);
+      let finalTranscript = '';
+      rec.onresult = (ev) => {
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const piece = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) finalTranscript += piece + ' ';
+          else interim += piece;
+        }
+        el('vtArabicInput').value = (finalTranscript + interim).trim();
+      };
+      rec.onerror = () => {
+        showToast(state.lang === 'ar' ? 'تأكد من إذن الميكروفون أو اكتب النص بالعربية' : 'Check mic permission or type Arabic');
+      };
+      rec.onend = () => {
+        activeVtRec = null;
+        el('btnVtMic').classList.remove('mic-recording');
+        updateVtStatusLabel(false);
+        if (el('vtArabicInput').value.trim()) {
+          runVtTranslation();
+        }
+      };
+      rec.start();
+    } catch (e) {
+      activeVtRec = null;
+      el('btnVtMic').classList.remove('mic-recording');
+      updateVtStatusLabel(false);
+    }
+  }
+
+  el('btnNonArabicVoice').addEventListener('click', () => {
+    const bar = el('voiceTranslateBar');
+    const wasHidden = bar.classList.contains('hidden');
+    bar.classList.toggle('hidden');
+    if (wasHidden) {
+      updateVtStatusLabel(false);
+      startVtMic();
+    } else if (activeVtRec) {
+      try { activeVtRec.stop(); } catch (e) {}
+    }
+  });
+  el('btnCloseVt').addEventListener('click', () => {
+    if (activeVtRec) try { activeVtRec.stop(); } catch (e) {}
+    el('voiceTranslateBar').classList.add('hidden');
+  });
+  el('vtTargetLang').addEventListener('change', () => {
+    updateVtStatusLabel(Boolean(activeVtRec));
+    if (el('vtArabicInput').value.trim()) runVtTranslation();
+  });
+  el('btnVtMic').addEventListener('click', startVtMic);
+  el('btnVtTranslate').addEventListener('click', runVtTranslation);
+  el('vtArabicInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      runVtTranslation();
+    }
+  });
+  el('btnVtSpeak').addEventListener('click', () => {
+    speakText(el('vtTargetInput').value, el('vtTargetLang').value || 'en');
+  });
+  el('btnVtSend').addEventListener('click', () => {
+    const translated = el('vtTargetInput').value.trim();
+    const arOrig = el('vtArabicInput').value.trim();
+    if (!translated) return;
+    sendMessageToChat(translated, {
+      voiceOrigText: arOrig ? `أصل الصوت: ${arOrig}` : '',
+      voiceOrigLang: 'ar'
+    });
+    el('vtArabicInput').value = '';
+    el('vtTargetInput').value = '';
+    el('vtSourceWrap').classList.add('hidden');
+    el('vtResultWrap').classList.add('hidden');
+    el('voiceTranslateBar').classList.add('hidden');
+    showToast(state.lang === 'ar' ? 'تم إرسال الرسالة المترجمة' : 'Translated message sent');
   });
 
   el('btnCancelReply').addEventListener('click', () => {
@@ -1909,6 +2466,436 @@
     applyTheme();
   });
 
+  // =========================================================================
+  // Presence, One-Time Optional Location & Mini Admin Panel
+  // =========================================================================
+  const PRESENCE_TABLE = 'user_presence';
+  const ONLINE_WINDOW_MS = 2 * 60 * 1000; // 2 minutes
+  const PRESENCE_SQL = `create table if not exists user_presence (
+  phone text primary key,
+  last_seen timestamptz not null default now(),
+  is_online boolean not null default true,
+  lat double precision,
+  lng double precision,
+  loc_accuracy double precision,
+  loc_updated_at timestamptz,
+  loc_consent boolean not null default false
+);`;
+
+  let presenceCache = [];
+  let presenceTableMissing = false;
+  let adminFilterMode = 'all';
+  let adminExpandedPhone = '';
+
+  function isUserOnlineRecord(rec) {
+    if (!rec || rec.is_online === false) return false;
+    const t = rec.last_seen ? new Date(rec.last_seen).getTime() : 0;
+    return t > 0 && (Date.now() - t) <= ONLINE_WINDOW_MS;
+  }
+
+  function formatRelativeTime(iso) {
+    if (!iso) return state.lang === 'ar' ? 'غير معروف' : 'Unknown';
+    const ts = new Date(iso).getTime();
+    if (!ts) return state.lang === 'ar' ? 'غير معروف' : 'Unknown';
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 90) return state.lang === 'ar' ? 'متصل الآن' : 'Online now';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return state.lang === 'ar' ? `منذ ${diffMin} د` : `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return state.lang === 'ar' ? `منذ ${diffHr} س` : `${diffHr}h ago`;
+    const diffDay = Math.floor(diffHr / 24);
+    return state.lang === 'ar' ? `منذ ${diffDay} يوم` : `${diffDay}d ago`;
+  }
+
+  function updateAdminBadge() {
+    const badge = el('menuAdminOnlineBadge');
+    if (!badge) return;
+    if (presenceTableMissing) {
+      badge.textContent = state.lang === 'ar' ? 'إعداد' : 'Setup';
+      badge.className = 'text-[11px] font-bold text-amber-600';
+      return;
+    }
+    const onlineCount = presenceCache.filter(isUserOnlineRecord).length;
+    if (onlineCount > 0) {
+      badge.textContent = state.lang === 'ar' ? `🟢 ${onlineCount} متصل` : `🟢 ${onlineCount} live`;
+      badge.className = 'text-[11px] font-bold text-emerald-600';
+    } else {
+      badge.textContent = '—';
+      badge.className = 'text-[11px] font-bold text-slate-400';
+    }
+  }
+
+  async function sendPresenceHeartbeat(forceOnline = true, keepalive = false) {
+    if (!state.cloudConnected || !state.supabaseUrl || !state.supabaseKey || !state.myNumber) return false;
+    const me = normalizePhone(state.myNumber);
+    if (!me) return false;
+    const payload = {
+      phone: me,
+      last_seen: new Date().toISOString(),
+      is_online: forceOnline
+    };
+    if (state.myLocation && typeof state.myLocation.lat === 'number' && typeof state.myLocation.lng === 'number') {
+      payload.lat = state.myLocation.lat;
+      payload.lng = state.myLocation.lng;
+      payload.loc_accuracy = typeof state.myLocation.accuracy === 'number' ? Math.round(state.myLocation.accuracy) : null;
+      payload.loc_updated_at = state.myLocation.updatedAt || new Date().toISOString();
+      payload.loc_consent = true;
+    } else if (state.locationConsentPrompted === 'declined') {
+      payload.loc_consent = false;
+    }
+    try {
+      const res = await fetch(`${state.supabaseUrl.replace(/\/$/, '')}/rest/v1/${PRESENCE_TABLE}?on_conflict=phone`, {
+        method: 'POST',
+        keepalive,
+        headers: {
+          'apikey': state.supabaseKey,
+          'Authorization': `Bearer ${state.supabaseKey}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.status === 404) {
+        presenceTableMissing = true;
+        updateAdminBadge();
+        return false;
+      }
+      if (res.ok) {
+        presenceTableMissing = false;
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function fetchPresenceList() {
+    if (!state.cloudConnected || !state.supabaseUrl || !state.supabaseKey) return [];
+    try {
+      const res = await fetch(`${state.supabaseUrl.replace(/\/$/, '')}/rest/v1/${PRESENCE_TABLE}?order=last_seen.desc&limit=200`, {
+        headers: {
+          'apikey': state.supabaseKey,
+          'Authorization': `Bearer ${state.supabaseKey}`
+        }
+      });
+      if (res.status === 404) {
+        presenceTableMissing = true;
+        updateAdminBadge();
+        return [];
+      }
+      if (!res.ok) return presenceCache;
+      const rows = await res.json();
+      if (Array.isArray(rows)) {
+        presenceTableMissing = false;
+        presenceCache = rows;
+        updateAdminBadge();
+      }
+      return presenceCache;
+    } catch (e) {
+      return presenceCache;
+    }
+  }
+
+  function requestOptionalLocation({ silent = false, onDone = null } = {}) {
+    const isAr = state.lang === 'ar';
+    if (!navigator.geolocation) {
+      if (!silent) showToast(isAr ? 'المتصفح لا يدعم تحديد الموقع الجغرافي' : 'Geolocation is not supported');
+      if (onDone) onDone(false);
+      return;
+    }
+    if (!silent) showToast(isAr ? 'جاري تحديد الموقع...' : 'Fetching location...');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        state.myLocation = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+          accuracy: Math.round(pos.coords.accuracy || 0),
+          updatedAt: new Date().toISOString()
+        };
+        state.locationConsentPrompted = 'accepted';
+        saveState();
+        await sendPresenceHeartbeat(true);
+        if (!silent) showToast(isAr ? 'تم تأكيد وتحديث موقعك بنجاح 📍' : 'Location updated 📍');
+        if (onDone) onDone(true);
+      },
+      () => {
+        if (!silent) showToast(isAr ? 'لم يتم تفعيل إذن الموقع — سيستمر التطبيق بشكل طبيعي' : 'Location permission declined — app works normally');
+        if (onDone) onDone(false);
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+    );
+  }
+
+  function maybeShowOneTimeLocationPrompt() {
+    if (state.locationConsentPrompted) return;
+    const isAr = state.lang === 'ar';
+    openModal(
+      isAr ? '📍 تأكيد الموقع الجغرافي (اختياري)' : '📍 Optional Location Confirmation',
+      `
+        <div class="space-y-3">
+          <div class="modal-soft-card p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs leading-relaxed text-slate-700">
+            ${isAr
+              ? 'تم تأكيد رقمك بنجاح. هل ترغب في مشاركة موقعك الجغرافي الحالي <b>اختيارياً</b> لزيادة الأمان والتحقق؟<br><span class="opacity-75 mt-1 block">هذا السؤال يظهر لك <b>مرة واحدة فقط</b> ولن يتكرر. يمكنك التخطي والاستمرار في استخدام الشات بشكل طبيعي تماماً.</span>'
+              : 'Your number is confirmed. Would you like to <b>optionally</b> share your current location for security verification?<br><span class="opacity-75 mt-1 block">This prompt appears <b>once only</b>. You can skip and use the chat normally.</span>'}
+          </div>
+          <div class="flex gap-2">
+            <button id="btnLocAcceptOnce" type="button" class="flex-1 py-2.5 bg-[#007AFF] hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow-sm">
+              📍 ${isAr ? 'نعم، تأكيد موقعي' : 'Yes, share location'}
+            </button>
+            <button id="btnLocSkipOnce" type="button" class="modal-soft-card flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl font-bold text-xs">
+              ${isAr ? 'تخطي' : 'Skip'}
+            </button>
+          </div>
+        </div>
+      `
+    );
+    el('btnLocAcceptOnce').addEventListener('click', () => {
+      state.locationConsentPrompted = 'accepted';
+      saveState();
+      closeModal();
+      requestOptionalLocation();
+    });
+    el('btnLocSkipOnce').addEventListener('click', async () => {
+      state.locationConsentPrompted = 'declined';
+      saveState();
+      closeModal();
+      await sendPresenceHeartbeat(true);
+      showToast(isAr ? 'تم التخطي — لن يُطلب منك الموقع مرة أخرى' : 'Skipped — you will not be asked again');
+    });
+  }
+
+  function openAdminPinGate() {
+    const isAr = state.lang === 'ar';
+    if (!state.adminPin) {
+      openModal(isAr ? '🛡️ إعداد رمز الأدمن' : '🛡️ Set Admin PIN', `
+        <p class="text-xs opacity-80 leading-relaxed">${isAr ? 'اختر رمزاً سرياً (4–6 أرقام) لقفل لوحة الأدمن والإحصائيات على هذا الجهاز:' : 'Set a 4–6 digit PIN to lock the Admin Panel on this device:'}</p>
+        <input id="inpNewAdminPin" type="password" inputmode="numeric" maxlength="6" placeholder="1234" class="modal-input w-full border border-slate-300 rounded-xl px-3 py-2 text-center font-bold tracking-widest" />
+        <button id="btnSaveAdminPin" type="button" class="w-full py-2.5 bg-[#007AFF] text-white rounded-xl font-bold text-xs">${isAr ? 'حفظ الرمز وفتح اللوحة' : 'Save PIN & Open'}</button>
+      `);
+      el('btnSaveAdminPin').addEventListener('click', () => {
+        const pin = (el('inpNewAdminPin').value || '').trim();
+        if (pin.length < 4) return showToast(isAr ? 'أدخل 4 أرقام على الأقل' : 'Enter at least 4 digits');
+        state.adminPin = pin;
+        state.adminUnlocked = true;
+        saveState();
+        openAdminDashboard();
+      });
+      return;
+    }
+    if (state.adminUnlocked) {
+      openAdminDashboard();
+      return;
+    }
+    openModal(isAr ? '🛡️ دخول لوحة الأدمن' : '🛡️ Admin Access', `
+      <p class="text-xs opacity-80">${isAr ? 'أدخل رمز الأدمن السري لعرض المتصلين والإحصائيات:' : 'Enter your Admin PIN to view online stats:'}</p>
+      <input id="inpUnlockAdminPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" class="modal-input w-full border border-slate-300 rounded-xl px-3 py-2 text-center font-bold tracking-widest" />
+      <button id="btnUnlockAdminPin" type="button" class="w-full py-2.5 bg-[#007AFF] text-white rounded-xl font-bold text-xs">${isAr ? 'دخول' : 'Unlock'}</button>
+    `);
+    el('btnUnlockAdminPin').addEventListener('click', () => {
+      const pin = (el('inpUnlockAdminPin').value || '').trim();
+      if (pin !== state.adminPin) {
+        return showToast(isAr ? 'رمز الأدمن غير صحيح' : 'Incorrect PIN');
+      }
+      state.adminUnlocked = true;
+      openAdminDashboard();
+    });
+  }
+
+  function renderAdminDashboardBody() {
+    const isAr = state.lang === 'ar';
+    const onlineCount = presenceCache.filter(isUserOnlineRecord).length;
+    const totalCount = presenceCache.length;
+    const withLocCount = presenceCache.filter(r => typeof r.lat === 'number' && typeof r.lng === 'number').length;
+
+    const searchEl = el('adminSearchInput');
+    const q = searchEl ? normalizePhone(searchEl.value || '') || (searchEl.value || '').trim() : '';
+
+    const filtered = presenceCache.filter(r => {
+      if (adminFilterMode === 'online' && !isUserOnlineRecord(r)) return false;
+      if (adminFilterMode === 'loc' && !(typeof r.lat === 'number' && typeof r.lng === 'number')) return false;
+      if (q && !String(r.phone || '').includes(q)) return false;
+      return true;
+    });
+
+    const listHtml = filtered.length === 0
+      ? `<div class="text-center text-xs opacity-70 py-5">${isAr ? (presenceTableMissing ? 'جدول <code>user_presence</code> غير موجود في Supabase بعد — انسخ كود SQL أدناه وشغّله مرة واحدة.' : 'لا توجد سجلات مطابقة حالياً.') : (presenceTableMissing ? 'Table <code>user_presence</code> not created in Supabase yet — run the SQL below once.' : 'No matching records yet.')}</div>`
+      : filtered.map(r => {
+          const online = isUserOnlineRecord(r);
+          const hasLoc = typeof r.lat === 'number' && typeof r.lng === 'number';
+          const expanded = adminExpandedPhone === r.phone;
+          const mapUrl = hasLoc ? `https://www.google.com/maps?q=${encodeURIComponent(r.lat + ',' + r.lng)}` : '';
+          return `
+            <div class="modal-soft-card rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
+              <button type="button" data-admin-phone="${escapeHtml(r.phone)}" class="w-full px-3 py-2 flex items-center justify-between gap-2 text-start hover:bg-blue-50/60 transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0 ${online ? 'bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.2)]' : 'bg-slate-400'}"></span>
+                  <div class="min-w-0">
+                    <div class="font-bold text-xs truncate" dir="ltr">${escapeHtml(r.phone)}</div>
+                    <div class="text-[10px] opacity-70">${escapeHtml(formatRelativeTime(r.last_seen))}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${hasLoc ? `<span class="text-[11px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-bold">📍</span>` : ''}
+                  <span class="text-[10px] opacity-50">${expanded ? '▲' : '▼'}</span>
+                </div>
+              </button>
+              ${expanded ? `
+                <div class="px-3 pb-2.5 pt-1 border-t border-slate-200/70 text-[11px] space-y-2">
+                  <div class="flex justify-between">
+                    <span class="opacity-70">${isAr ? 'آخر ظهور:' : 'Last seen:'}</span>
+                    <span class="font-bold" dir="ltr">${r.last_seen ? escapeHtml(new Date(r.last_seen).toLocaleString()) : '—'}</span>
+                  </div>
+                  ${hasLoc ? `
+                    <div class="space-y-1.5">
+                      <div class="flex justify-between">
+                        <span class="opacity-70">${isAr ? 'الإحداثيات:' : 'Coordinates:'}</span>
+                        <span class="font-bold" dir="ltr">${r.lat}, ${r.lng}${r.loc_accuracy ? ` (±${r.loc_accuracy}m)` : ''}</span>
+                      </div>
+                      <a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold">
+                        🗺️ ${isAr ? 'فتح في خرائط جوجل' : 'Open in Google Maps'}
+                      </a>
+                    </div>
+                  ` : `
+                    <div class="text-[11px] opacity-70">${isAr ? 'المستخدم لم يشارك موقعه الجغرافي.' : 'User has not shared location.'}</div>
+                  `}
+                  <button type="button" data-admin-chat="${escapeHtml(r.phone)}" class="w-full py-1.5 bg-[#007AFF] hover:bg-blue-700 text-white rounded-lg font-bold">
+                    💬 ${isAr ? 'فتح محادثة معه' : 'Start Chat'}
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+    const container = el('adminListContainer');
+    const kpiOnline = el('adminKpiOnline');
+    const kpiTotal = el('adminKpiTotal');
+    const kpiLoc = el('adminKpiLoc');
+    if (kpiOnline) kpiOnline.textContent = String(onlineCount);
+    if (kpiTotal) kpiTotal.textContent = String(totalCount);
+    if (kpiLoc) kpiLoc.textContent = String(withLocCount);
+    if (container) {
+      container.innerHTML = listHtml;
+      container.querySelectorAll('[data-admin-phone]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.adminPhone;
+          adminExpandedPhone = adminExpandedPhone === p ? '' : p;
+          renderAdminDashboardBody();
+        });
+      });
+      container.querySelectorAll('[data-admin-chat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.adminChat;
+          closeModal();
+          const normP = normalizePhone(p);
+          let targetChat = state.chats.find(c => normalizePhone(c.phone) === normP);
+          if (!targetChat) {
+            targetChat = {
+              id: 'chat_' + normP,
+              phone: normP,
+              name: normP,
+              saved: false,
+              blocked: false,
+              online: true,
+              unread: 0,
+              pin: '',
+              pinnedText: '',
+              messages: []
+            };
+            state.chats.unshift(targetChat);
+            saveState();
+            renderChatList();
+          }
+          openChat(targetChat.id);
+        });
+      });
+    }
+  }
+
+  async function openAdminDashboard() {
+    const isAr = state.lang === 'ar';
+    openModal(isAr ? '🛡️ لوحة الأدمن المصغرة' : '🛡️ Mini Admin Panel', `
+      <div class="space-y-3">
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="modal-soft-card p-2 bg-emerald-50 border border-emerald-200 rounded-xl">
+            <div id="adminKpiOnline" class="text-lg font-extrabold text-emerald-600">—</div>
+            <div class="text-[10px] font-bold opacity-80">${isAr ? 'متصل الآن' : 'Online'}</div>
+          </div>
+          <div class="modal-soft-card p-2 bg-slate-50 border border-slate-200 rounded-xl">
+            <div id="adminKpiTotal" class="text-lg font-extrabold text-slate-800">—</div>
+            <div class="text-[10px] font-bold opacity-80">${isAr ? 'المسجلين' : 'Total'}</div>
+          </div>
+          <div class="modal-soft-card p-2 bg-blue-50 border border-blue-200 rounded-xl">
+            <div id="adminKpiLoc" class="text-lg font-extrabold text-[#007AFF]">—</div>
+            <div class="text-[10px] font-bold opacity-80">${isAr ? 'بموقع 📍' : 'With GPS'}</div>
+          </div>
+        </div>
+
+        <div class="flex gap-1.5">
+          <button type="button" data-admin-flt="all" class="admin-flt-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold ${adminFilterMode === 'all' ? 'bg-[#007AFF] text-white' : 'bg-slate-100 text-slate-700'}">${isAr ? 'الكل' : 'All'}</button>
+          <button type="button" data-admin-flt="online" class="admin-flt-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold ${adminFilterMode === 'online' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">${isAr ? 'متصل' : 'Online'}</button>
+          <button type="button" data-admin-flt="loc" class="admin-flt-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold ${adminFilterMode === 'loc' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${isAr ? 'بموقع' : 'Location'}</button>
+        </div>
+
+        <input id="adminSearchInput" type="search" dir="ltr" placeholder="${isAr ? 'ابحث برقم الهاتف...' : 'Search phone number...'}" class="modal-input w-full border border-slate-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-400" />
+
+        <div id="adminListContainer" class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
+          <p class="text-center text-xs opacity-70 py-4">${isAr ? 'جاري تحميل البيانات...' : 'Loading...'}</p>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="btnAdminRefresh" type="button" class="flex-1 py-2 bg-[#007AFF] text-white rounded-xl font-bold text-xs">🔄 ${isAr ? 'تحديث الآن' : 'Refresh'}</button>
+          <button id="btnAdminUpdateMyLoc" type="button" class="modal-soft-card flex-1 py-2 bg-slate-100 border border-slate-200 rounded-xl font-bold text-xs">📍 ${isAr ? 'تحديث موقعي' : 'My Location'}</button>
+        </div>
+
+        <details class="text-[11px] opacity-85">
+          <summary class="cursor-pointer font-bold select-none">⚙️ ${isAr ? 'كود SQL لإعداد جدول الحضور في Supabase' : 'Supabase SQL Setup'}</summary>
+          <pre dir="ltr" class="mt-1.5 p-2 rounded-lg bg-slate-900 text-slate-100 overflow-x-auto text-[10px] leading-snug">${escapeHtml(PRESENCE_SQL)}</pre>
+          <button id="btnCopyPresenceSql" type="button" class="mt-1.5 w-full py-1.5 bg-slate-800 text-white rounded-lg font-bold text-[11px]">📋 ${isAr ? 'نسخ كود SQL' : 'Copy SQL'}</button>
+        </details>
+      </div>
+    `);
+
+    el('adminSearchInput').addEventListener('input', renderAdminDashboardBody);
+    el('modalBody').querySelectorAll('[data-admin-flt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        adminFilterMode = btn.dataset.adminFlt;
+        openAdminDashboard();
+      });
+    });
+    el('btnAdminRefresh').addEventListener('click', async () => {
+      await sendPresenceHeartbeat(true);
+      await fetchPresenceList();
+      renderAdminDashboardBody();
+      showToast(isAr ? 'تم تحديث بيانات الأدمن' : 'Admin stats refreshed');
+    });
+    el('btnAdminUpdateMyLoc').addEventListener('click', () => {
+      requestOptionalLocation({
+        onDone: async () => {
+          await fetchPresenceList();
+          renderAdminDashboardBody();
+        }
+      });
+    });
+    el('btnCopyPresenceSql').addEventListener('click', () => {
+      copyTextSafe(PRESENCE_SQL);
+      showToast(isAr ? 'تم نسخ كود SQL — الصقه في SQL Editor في Supabase' : 'SQL copied — paste in Supabase SQL Editor');
+    });
+
+    await sendPresenceHeartbeat(true);
+    await fetchPresenceList();
+    renderAdminDashboardBody();
+  }
+
+  // Add menu handler for admin-panel
+  document.querySelectorAll('#mainMenu [data-action="admin-panel"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      el('mainMenu').classList.add('hidden');
+      openAdminPinGate();
+    });
+  });
+
   // Onboarding form
   el('onboardingForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1924,7 +2911,9 @@
     updateHeaderStatus();
     renderChatList();
     pollCloudSync();
+    sendPresenceHeartbeat(true).then(() => fetchPresenceList());
     showToast((state.lang === 'ar' ? 'تم تثبيت رقمك بنجاح: ' : 'Default number saved: ') + val);
+    setTimeout(() => maybeShowOneTimeLocationPrompt(), 350);
   });
 
   async function pollCloudSync() {
@@ -1984,7 +2973,7 @@
           const newIncoming = msgs.filter(m => !existingIds.has(m.id) && m.from !== me);
           const localImages = chat.messages.filter(m => m.imageData);
           if (newIncoming.length || msgs.length + localImages.length !== chat.messages.length) {
-            chat.messages = msgs.concat(localImages);
+            chat.messages = mergeMessagesWithLocalMeta(msgs, chat.messages).concat(localImages);
             if (activeChatId !== chat.id && newIncoming.length) {
               chat.unread = (chat.unread || 0) + newIncoming.length;
             }
@@ -2021,8 +3010,25 @@
     el('onboardingOverlay').classList.remove('hidden');
   } else {
     pollCloudSync();
+    sendPresenceHeartbeat(true).then(() => fetchPresenceList());
+    if (!state.locationConsentPrompted) {
+      setTimeout(() => maybeShowOneTimeLocationPrompt(), 900);
+    }
   }
   setInterval(pollCloudSync, 3500);
+  setInterval(() => {
+    if (state.myNumber && !document.hidden) {
+      sendPresenceHeartbeat(true).then(() => fetchPresenceList());
+    }
+  }, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && state.myNumber) {
+      sendPresenceHeartbeat(true).then(() => fetchPresenceList());
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (state.myNumber) sendPresenceHeartbeat(false, true);
+  });
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
