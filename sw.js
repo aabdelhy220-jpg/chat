@@ -1,4 +1,4 @@
-const CACHE_NAME = 'speed-chat-v5';
+const CACHE_NAME = 'speed-chat-v6';
 const ASSETS = [
   './',
   './index.html',
