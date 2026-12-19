@@ -1,4 +1,4 @@
-const CACHE_NAME = 'speed-chat-v8';
+const CACHE_NAME = 'speed-chat-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -28,7 +28,37 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = event.request.url;
-  if (url.includes('supabase.co') || url.includes('aladhan.com') || url.includes('api.mymemory.translated.net')) return;
+  if (
+    url.includes('supabase.co') ||
+    url.includes('aladhan.com') ||
+    url.includes('api.mymemory.translated.net')
+  ) {
+    return;
+  }
+
+  const isHtmlNav =
+    event.request.mode === 'navigate' ||
+    url.endsWith('/') ||
+    url.endsWith('/index.html') ||
+    (event.request.headers.get('accept') || '').includes('text/html');
+
+  // Network-First for index.html / navigation so Safari & Android always get fresh updates
+  if (isHtmlNav) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Cache-First for static icons/assets
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );

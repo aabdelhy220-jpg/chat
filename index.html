@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Speed Chat — تطبيق مراسلة سريع ومجاني | سبيد شات</title>
-  <meta name="description" content="Speed Chat (سبيد شات) تطبيق مراسلة سريع ومجاني يعمل مباشرة من المتصفح أو بالتثبيت على الهاتف: شات فوري، ترجمة وتعديل الرسائل، كاميرا بفلاتر لايف، مجموعات، ومكالمات صوت وفيديو." />
-  <meta name="keywords" content="Speed Chat, سبيد شات, تطبيق شات, مراسلة سريعة, شات عربي, تطبيق محادثة مجاني, بديل واتساب, ترجمة الرسائل, PWA" />
+  <title>Speed Chat | سبيد شات — شات وخدمة عملاء متعددة الحسابات وترجمة فورية</title>
+  <meta name="description" content="Speed Chat (سبيد شات / سبيتشات / اسبيد شات) تطبيق ويب عربي سريع ومجاني للمشاريع الصغيرة والعمل والتواصل بلغات أجنبية: إدارة عدة حسابات وأرقام، ترجمة فورية بالصوت والضغطة الطويلة، كاميرا بفلاتر لايف، ومجموعات." />
+  <meta name="keywords" content="Speed Chat, سبيد شات, سبيتشات, اسبيد شات, خدمة عملاء مجانية, شات متعدد الحسابات, ترجمة صوتية فورية, شات للمشاريع الصغيرة, شات عربي, PWA" />
   <meta name="robots" content="index, follow" />
   <meta name="author" content="Speed Chat" />
   <link rel="canonical" href="https://speedchat-app.vercel.app/" />
@@ -14,15 +14,15 @@
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="ar_EG" />
   <meta property="og:site_name" content="Speed Chat" />
-  <meta property="og:title" content="Speed Chat — تطبيق مراسلة سريع ومجاني | سبيد شات" />
-  <meta property="og:description" content="شات فوري، ترجمة وتعديل الرسائل، كاميرا بفلاتر لايف، مجموعات، ومكالمات صوت وفيديو مباشرة من المتصفح." />
+  <meta property="og:title" content="Speed Chat | سبيد شات — شات وخدمة عملاء وترجمة فورية بالصوت" />
+  <meta property="og:description" content="أداة عربية مجانية لإدارة عدة حسابات شات والرد التلقائي الذكي والترجمة الفورية بالصوت وكاميرا الفلاتر مباشرة من المتصفح." />
   <meta property="og:url" content="https://speedchat-app.vercel.app/" />
   <meta property="og:image" content="https://speedchat-app.vercel.app/icon-512x512.png" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Speed Chat — تطبيق مراسلة سريع ومجاني" />
-  <meta name="twitter:description" content="شات فوري بترجمة الرسائل وكاميرا فلاتر لايف ومجموعات ومكالمات مباشرة من المتصفح." />
+  <meta name="twitter:title" content="Speed Chat | سبيد شات — سبيتشات" />
+  <meta name="twitter:description" content="شات وخدمة عملاء متعددة الحسابات مع ترجمة فورية بالصوت ورد تلقائي ذكي من المتصفح." />
   <meta name="twitter:image" content="https://speedchat-app.vercel.app/icon-512x512.png" />
 
   <!-- Structured Data (Google Rich Info) -->
@@ -31,12 +31,12 @@
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "Speed Chat",
-    "alternateName": ["سبيد شات", "SpeedChat"],
+    "alternateName": ["سبيد شات", "سبيتشات", "اسبيد شات", "SpeedChat"],
     "url": "https://speedchat-app.vercel.app/",
     "applicationCategory": "CommunicationApplication",
     "operatingSystem": "All",
-    "inLanguage": ["ar", "en"],
-    "description": "تطبيق مراسلة سريع ومجاني (PWA) يدعم الدردشة الفورية وترجمة الرسائل وكاميرا بفلاتر مباشرة والمجموعات والمكالمات الصوتية والمرئية.",
+    "inLanguage": ["ar", "en", "es", "it"],
+    "description": "أداة ويب عربية مجانية (PWA) لإدارة عدة حسابات شات وخدمة عملاء للمشاريع الصغيرة مع ترجمة فورية بالصوت ورد تلقائي ذكي وكاميرا بفلاتر مباشرة.",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -626,11 +626,12 @@
         </div>
         <div>
           <h2 class="font-extrabold text-base" data-i18n="onboardTitle">مرحباً بك في Speed Chat</h2>
-          <p class="text-xs text-slate-500 mt-1 leading-relaxed" data-i18n="onboardSub">أدخل رقم هاتفك لتثبيته كرقمك الافتراضي على هذا الجهاز وبدء المراسلة.</p>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed" data-i18n="onboardSub">منصة عربية سريعة لإدارة محادثاتك وخدمة العملاء والترجمة الفورية بالصوت. أدخل رقمك لتثبيته على هذا الجهاز.</p>
         </div>
-        <form id="onboardingForm" class="space-y-3">
+        <form id="onboardingForm" class="space-y-2.5">
           <input id="onboardingPhoneInput" type="tel" inputmode="tel" dir="ltr" required placeholder="01xxxxxxxxx" class="modal-input w-full border-2 border-slate-200 focus:border-emerald-500 rounded-2xl px-3 py-2.5 text-center font-extrabold text-sm outline-none" />
           <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-2xl text-xs shadow" data-i18n="onboardBtn">تثبيت الرقم وبدء الاستخدام</button>
+          <p class="text-[11px] text-slate-400 leading-relaxed" data-i18n="onboardNote">🔒 يرجى إدخال رقمك الأساسي المستخدم حالياً في الهاتف (بدون إيميل أو أكواد SMS في المرحلة التجريبية).</p>
         </form>
       </div>
     </div>
@@ -689,7 +690,7 @@
       stopFlash: 'إيقاف الوميض',
       snooze5: 'تأجيل 5 د',
       onboardTitle: 'مرحباً بك في Speed Chat',
-      onboardSub: 'أدخل رقم هاتفك لتثبيته كرقمك الافتراضي على هذا الجهاز وبدء المراسلة.',
+      onboardSub: 'منصة عربية سريعة لإدارة محادثاتك وخدمة العملاء والترجمة الفورية بالصوت. أدخل رقمك لتثبيته على هذا الجهاز.',
       onboardBtn: 'تثبيت الرقم وبدء الاستخدام',
       noChatsTitle: 'لا توجد محادثات مطابقة',
       noChatsEmpty: 'لا توجد محادثات بعد',
@@ -745,7 +746,7 @@
       stopFlash: 'Stop Flash',
       snooze5: 'Snooze 5m',
       onboardTitle: 'Welcome to Speed Chat',
-      onboardSub: 'Enter your phone number to set it as your default number on this device.',
+      onboardSub: 'Fast multi-account chat & instant voice translation for teams and daily work. Enter your number to start.',
       onboardBtn: 'Save Number & Start',
       noChatsTitle: 'No matching chats',
       noChatsEmpty: 'No chats yet',
@@ -793,6 +794,8 @@
     starredItems: [],
     silentSendNext: false,
     appLockPin: '',
+    verifiedEmail: '',
+    isVerified: false,
     repliedMsgIds: [],
     chats: []
   };
@@ -841,6 +844,8 @@
           starredItems: Array.isArray(parsed.starredItems) ? parsed.starredItems : [],
           silentSendNext: false,
           appLockPin: parsed.appLockPin || '',
+          verifiedEmail: parsed.verifiedEmail || '',
+          isVerified: Boolean(parsed.isVerified),
           cloudConnected: parsed.cloudConnected !== undefined ? parsed.cloudConnected : true,
           chats: Array.isArray(parsed.chats) ? parsed.chats : []
         };
@@ -1101,7 +1106,7 @@
   }
 
   function updateHeaderStatus() {
-    el('myNumberBadge').textContent = state.myNumber || tr('unsetNum');
+    el('myNumberBadge').textContent = (state.myNumber || tr('unsetNum')) + (state.isVerified ? ' ✓' : '');
     el('menuMyNumberVal').textContent = state.myNumber || tr('unsetNum');
     const dot = el('cloudDot');
     const statusTxt = el('menuCloudStatus');
@@ -3571,6 +3576,7 @@
             <button id="setSwitchAccBtn" type="button" class="modal-soft-card py-2 bg-white border border-slate-300 rounded-xl font-bold">🔄 ${isAr ? 'تبديل الحسابات' : 'Switch'}</button>
             <button id="setLogoutBtn" type="button" class="py-2 bg-rose-600 text-white rounded-xl font-bold">🚪 ${isAr ? 'تسجيل خروج' : 'Log Out'}</button>
           </div>
+          <button id="setVerifyAccBtn" type="button" class="w-full py-2 rounded-xl border font-bold text-[11px] ${state.isVerified ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100'}">${state.isVerified ? (isAr ? `✅ حساب موثّق (${escapeHtml(state.verifiedEmail)})` : `✅ Verified (${escapeHtml(state.verifiedEmail)})`) : (isAr ? '🛡️ توثيق الحساب بـ Email OTP (مجاني عبر Supabase)' : '🛡️ Verify Account (Free Email OTP)')}</button>
         </div>
 
         <div class="modal-soft-card p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
@@ -3670,6 +3676,10 @@
         showToast((isAr ? 'تم التبديل إلى: ' : 'Switched to: ') + state.myNumber);
       }));
     });
+
+    if (el('setVerifyAccBtn')) {
+      el('setVerifyAccBtn').addEventListener('click', () => openVerificationModal());
+    }
 
     el('setLogoutBtn').addEventListener('click', () => {
       openModal(isAr ? '🚪 تسجيل الخروج' : '🚪 Log Out', `
@@ -3779,24 +3789,85 @@
     });
   });
 
+  // Smart phone validation (blocks fake patterns like 01000000000, 12345678, etc.)
+  function validateRealPhone(raw) {
+    const val = normalizePhone(raw);
+    const digits = val.replace(/\D/g, '');
+    const isAr = state.lang === 'ar';
+    if (!digits || digits.length < 10 || digits.length > 15) {
+      return { ok: false, msg: isAr ? 'أدخل رقم هاتف صحيح (11 رقم لمصر)' : 'Enter a valid phone number (10-15 digits)' };
+    }
+    // Check Egypt format (01xxxxxxxxx or 201xxxxxxxxx or 00201xxxxxxxxx)
+    let localEg = null;
+    if (/^01[0125]\d{8}$/.test(digits)) localEg = digits;
+    else if (/^201[0125]\d{8}$/.test(digits)) localEg = '0' + digits.slice(2);
+    else if (/^00201[0125]\d{8}$/.test(digits)) localEg = '0' + digits.slice(4);
+    else if (/^01\d{9}$/.test(digits) && !/^01[0125]/.test(digits)) {
+      return { ok: false, msg: isAr ? 'الرقم المصري يجب أن يبدأ بـ 010 أو 011 أو 012 أو 015' : 'Egyptian numbers must start with 010, 011, 012, or 015' };
+    }
+    const body = localEg ? localEg.slice(3) : digits.slice(-8);
+    // Reject all same digit or 6+ consecutive identical digits (e.g. 01000000000)
+    if (/(.)\1{5,}/.test(body) || new Set(body.split('')).size <= 2) {
+      return { ok: false, msg: isAr ? 'برجاء إدخال رقم هاتفك الحقيقي وليس رقماً تجريبياً أو مكرراً' : 'Please enter your real phone number, not repeated digits' };
+    }
+    // Reject obvious sequential patterns
+    const seqs = ['01234567', '12345678', '23456789', '98765432', '87654321', '76543210'];
+    if (seqs.some(s => body.includes(s))) {
+      return { ok: false, msg: isAr ? 'برجاء إدخال رقم هاتفك الحقيقي وليس أرقاماً متسلسلة' : 'Please enter your real phone number, not sequential digits' };
+    }
+    return { ok: true, value: localEg || val };
+  }
+
+  function showConfirmPhoneModal(phoneVal, onConfirm) {
+    const isAr = state.lang === 'ar';
+    const existing = document.getElementById('confirmPhoneModal');
+    if (existing) existing.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'confirmPhoneModal';
+    wrap.className = 'fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4';
+    wrap.innerHTML = `
+      <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-5 text-center space-y-3" dir="${isAr ? 'rtl' : 'ltr'}">
+        <div class="text-3xl">📱</div>
+        <h3 class="font-extrabold text-sm text-slate-900">${isAr ? 'برجاء تأكيد الرقم الأساسي المستخدم حالياً في الهاتف' : 'Please confirm your primary phone number'}</h3>
+        <div dir="ltr" class="bg-emerald-50 border border-emerald-200 rounded-2xl py-2.5 px-3 font-extrabold text-lg text-emerald-700 tracking-wide">${escapeHtml(phoneVal)}</div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">${isAr ? 'هذا الرقم هو الذي سيتواصل معك عليه الآخرون داخل Speed Chat. لن نطلب منك إيميل أو كود SMS في المرحلة التجريبية.' : 'Others will reach you on this number inside Speed Chat. No email or SMS code is required during beta.'}</p>
+        <div class="flex gap-2 pt-1">
+          <button id="btnCancelConfirmPhone" type="button" class="flex-1 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs">${isAr ? 'تعديل الرقم' : 'Edit'}</button>
+          <button id="btnApproveConfirmPhone" type="button" class="flex-1 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow">${isAr ? 'تأكيد وتثبيت' : 'Confirm'}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    wrap.querySelector('#btnCancelConfirmPhone').addEventListener('click', () => {
+      wrap.remove();
+      el('onboardingPhoneInput').focus();
+    });
+    wrap.querySelector('#btnApproveConfirmPhone').addEventListener('click', () => {
+      wrap.remove();
+      onConfirm();
+    });
+  }
+
   // Onboarding form
   el('onboardingForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const val = normalizePhone(el('onboardingPhoneInput').value);
-    if (val.length < 8) {
-      showToast(state.lang === 'ar' ? 'أدخل رقم هاتف صحيح لتثبيته' : 'Enter a valid phone number');
+    const check = validateRealPhone(el('onboardingPhoneInput').value);
+    if (!check.ok) {
+      showToast(check.msg);
       return;
     }
-    state.myNumber = val;
-    if (!state.accounts.includes(val)) state.accounts.unshift(val);
-    saveState();
-    el('onboardingOverlay').classList.add('hidden');
-    updateHeaderStatus();
-    renderChatList();
-    pollCloudSync();
-    sendPresenceHeartbeat(true).then(() => fetchPresenceList());
-    showToast((state.lang === 'ar' ? 'تم تثبيت رقمك بنجاح: ' : 'Default number saved: ') + val);
-    setTimeout(() => maybeShowOneTimeLocationPrompt(), 350);
+    const val = check.value;
+    showConfirmPhoneModal(val, () => {
+      state.myNumber = val;
+      if (!state.accounts.includes(val)) state.accounts.unshift(val);
+      saveState();
+      el('onboardingOverlay').classList.add('hidden');
+      updateHeaderStatus();
+      renderChatList();
+      pollCloudSync();
+      sendPresenceHeartbeat(true).then(() => fetchPresenceList());
+      showToast((state.lang === 'ar' ? 'تم تثبيت رقمك الأساسي بنجاح: ' : 'Primary number confirmed: ') + val);
+      setTimeout(() => maybeShowOneTimeLocationPrompt(), 350);
+    });
   });
 
   async function pollCloudSync() {
@@ -3880,6 +3951,114 @@
   }
 
 
+  // =========================================================================
+  // Free Identity Verification via Supabase Auth (Email OTP - no SMS costs)
+  // =========================================================================
+  function openVerificationModal() {
+    const isAr = state.lang === 'ar';
+    openModal(isAr ? '🛡️ توثيق الحساب (مجاني)' : '🛡️ Verify Account (Free)', `
+      <div class="space-y-3 text-xs">
+        <p class="opacity-80 leading-relaxed">${isAr
+          ? 'وثّق حسابك عبر كود تأكيد يُرسل إلى بريدك الإلكتروني مجاناً (باستخدام Supabase Auth) لحماية الحسابات من التزوير، مع الاحتفاظ برقمك ومحادثاتك كما هي.'
+          : 'Verify your account with a free one-time code sent to your email via Supabase Auth. Your phone number and chats remain intact.'}</p>
+        ${state.isVerified ? `
+          <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-center">
+            ✅ ${isAr ? `حسابك موثّق بالفعل:` : 'Verified:'} <span dir="ltr">${escapeHtml(state.verifiedEmail)}</span>
+          </div>
+        ` : ''}
+        <div class="space-y-2">
+          <input id="verifyEmailInp" type="email" dir="ltr" value="${escapeHtml(state.verifiedEmail || '')}" placeholder="you@example.com" class="modal-input w-full border border-slate-300 rounded-xl px-3 py-2 text-xs text-center font-bold outline-none focus:border-blue-500" />
+          <button id="btnSendEmailOtp" type="button" class="w-full py-2.5 bg-[#007AFF] hover:bg-blue-700 text-white rounded-xl font-bold text-xs">📩 ${isAr ? 'إرسال كود التحقق للبريد' : 'Send OTP Code'}</button>
+        </div>
+        <div id="verifyOtpStep" class="hidden space-y-2 pt-2 border-t border-slate-200">
+          <input id="verifyOtpCodeInp" type="text" inputmode="numeric" maxlength="8" dir="ltr" placeholder="123456" class="modal-input w-full border border-emerald-300 rounded-xl px-3 py-2 text-center font-extrabold tracking-widest text-sm outline-none" />
+          <button id="btnConfirmEmailOtp" type="button" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs">✅ ${isAr ? 'تأكيد الكود وتوثيق الحساب' : 'Confirm Code & Verify'}</button>
+        </div>
+        <p class="text-[10px] opacity-65 text-center leading-relaxed">${isAr
+          ? 'ملاحظة: يجب تفعيل خيار Email OTP داخل لوحة Supabase (Authentication → Providers → Email). لا توجد أي رسوم أو بطاقة بنكية.'
+          : 'Note: Enable Email provider in Supabase Dashboard (free, no credit card required).'}</p>
+      </div>
+    `);
+
+    el('btnSendEmailOtp').addEventListener('click', async () => {
+      const email = (el('verifyEmailInp').value || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        return showToast(isAr ? 'أدخل بريد إلكتروني صحيح' : 'Enter a valid email');
+      }
+      if (!state.supabaseUrl || !state.supabaseKey) {
+        return showToast(isAr ? 'تأكد من إعداد رابط ومفتاح Supabase أولاً' : 'Configure Supabase first');
+      }
+      el('btnSendEmailOtp').disabled = true;
+      el('btnSendEmailOtp').textContent = isAr ? 'جاري الإرسال...' : 'Sending...';
+      try {
+        const res = await fetch(`${state.supabaseUrl.replace(/\/$/, '')}/auth/v1/otp`, {
+          method: 'POST',
+          headers: {
+            'apikey': state.supabaseKey,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email, create_user: true })
+        });
+        if (res.ok) {
+          el('verifyOtpStep').classList.remove('hidden');
+          showToast(isAr ? 'تم إرسال كود التحقق إلى بريدك الإلكتروني 📩' : 'Verification code sent 📩');
+        } else {
+          showToast(isAr ? 'تعذر الإرسال — تأكد من تفعيل Email في Supabase Auth' : 'Failed — check Email provider in Supabase');
+        }
+      } catch (err) {
+        showToast(isAr ? 'تعذر الاتصال بالسيرفر الآن' : 'Network error');
+      } finally {
+        el('btnSendEmailOtp').disabled = false;
+        el('btnSendEmailOtp').textContent = isAr ? '📩 إعادة إرسال كود التحقق' : '📩 Resend OTP Code';
+      }
+    });
+
+    el('btnConfirmEmailOtp').addEventListener('click', async () => {
+      const email = (el('verifyEmailInp').value || '').trim().toLowerCase();
+      const token = (el('verifyOtpCodeInp').value || '').trim();
+      if (!token) return showToast(isAr ? 'أدخل كود التحقق' : 'Enter the code');
+      el('btnConfirmEmailOtp').disabled = true;
+      try {
+        const res = await fetch(`${state.supabaseUrl.replace(/\/$/, '')}/auth/v1/verify`, {
+          method: 'POST',
+          headers: {
+            'apikey': state.supabaseKey,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email, token, type: 'email' })
+        });
+        if (res.ok) {
+          state.verifiedEmail = email;
+          state.isVerified = true;
+          saveState();
+          updateHeaderStatus();
+          closeModal();
+          showToast(isAr ? 'تم توثيق حسابك بنجاح ✓' : 'Account verified ✓');
+        } else {
+          showToast(isAr ? 'الكود غير صحيح أو منتهي الصلاحية' : 'Invalid or expired code');
+        }
+      } catch (err) {
+        showToast(isAr ? 'تعذر التحقق حالياً' : 'Verification error');
+      } finally {
+        el('btnConfirmEmailOtp').disabled = false;
+      }
+    });
+  }
+
+  // Bind Verification button on Onboarding
+  if (el('btnOpenAuthFromOnboard')) {
+    el('btnOpenAuthFromOnboard').addEventListener('click', () => openVerificationModal());
+  }
+
+  // Global Safari White-Screen Safeguard (prevents silent crash)
+  window.addEventListener('error', (ev) => {
+    try {
+      const sp = document.getElementById('egyptSplash');
+      if (sp) sp.classList.add('splash-hide');
+    } catch (e) {}
+  });
+  window.addEventListener('unhandledrejection', () => {});
+
   // Dismiss Animated Egyptian Splash Screen smoothly (~2.4s or tap to skip)
   (function initEgyptSplash() {
     const sp = document.getElementById('egyptSplash');
@@ -3923,9 +4102,11 @@
   window.addEventListener('pagehide', () => {
     if (state.myNumber) sendPresenceHeartbeat(false, true);
   });
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
+  try {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+    }
+  } catch (e) {}
 })();
 </script>
 </body>
