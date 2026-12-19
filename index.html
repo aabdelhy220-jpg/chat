@@ -476,6 +476,7 @@
           <span>💬 <span data-i18n="startChatWith">بدء محادثة جديدة مع الرقم:</span> <b id="newChatNumberPreview" dir="ltr"></b></span>
           <span id="newChatArrow">←</span>
         </button>
+        <div id="searchPhoneError" class="hidden mt-2 w-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold py-2 px-3 rounded-xl leading-relaxed"></div>
       </div>
 
       <!-- Chat List Container -->
@@ -629,7 +630,7 @@
           <p class="text-xs text-slate-500 mt-1 leading-relaxed" data-i18n="onboardSub">منصة عربية سريعة لإدارة محادثاتك وخدمة العملاء والترجمة الفورية بالصوت. أدخل رقمك لتثبيته على هذا الجهاز.</p>
         </div>
         <form id="onboardingForm" class="space-y-2.5">
-          <input id="onboardingPhoneInput" type="tel" inputmode="tel" dir="ltr" required placeholder="01xxxxxxxxx" class="modal-input w-full border-2 border-slate-200 focus:border-emerald-500 rounded-2xl px-3 py-2.5 text-center font-extrabold text-sm outline-none" />
+          <input id="onboardingPhoneInput" type="tel" inputmode="tel" maxlength="16" dir="ltr" required placeholder="01xxxxxxxxx" class="modal-input w-full border-2 border-slate-200 focus:border-emerald-500 rounded-2xl px-3 py-2.5 text-center font-extrabold text-sm outline-none" />
           <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-2xl text-xs shadow" data-i18n="onboardBtn">تثبيت الرقم وبدء الاستخدام</button>
           <p class="text-[11px] text-slate-400 leading-relaxed" data-i18n="onboardNote">🔒 يرجى إدخال رقمك الأساسي المستخدم حالياً في الهاتف (بدون إيميل أو أكواد SMS في المرحلة التجريبية).</p>
         </form>
@@ -1173,16 +1174,30 @@
       return nameMatch || phoneMatch;
     });
 
-    // Quick start chat with pasted number
-    const digitsOnly = arabicDigitsToLatin(rawSearch).replace(/[^\d]/g, '');
+    // Quick start chat with pasted number (strict telecom validation like WhatsApp)
+    const cleanForPhone = arabicDigitsToLatin(rawSearch).replace(/[^\d+]/g, '');
+    const digitsOnly = cleanForPhone.replace(/[^\d]/g, '');
+    const looksLikePhone = cleanForPhone.length >= 7 && /^[\d+]+$/.test(cleanForPhone);
     const exactExists = state.chats.some(c => normalizePhone(c.phone) === normSearch);
     const isSelf = normSearch && normSearch === normalizePhone(state.myNumber);
+    const errBox = el('searchPhoneError');
 
-    if (digitsOnly.length >= 7 && !exactExists && !isSelf) {
-      el('newChatNumberPreview').textContent = normSearch || digitsOnly;
-      el('btnStartNewChat').classList.remove('hidden');
+    if (looksLikePhone && !exactExists && !isSelf) {
+      const check = validateRealPhone(rawSearch);
+      if (check.ok) {
+        el('newChatNumberPreview').textContent = check.value;
+        el('btnStartNewChat').classList.remove('hidden');
+        if (errBox) errBox.classList.add('hidden');
+      } else {
+        el('btnStartNewChat').classList.add('hidden');
+        if (errBox) {
+          errBox.textContent = '⚠️ ' + check.msg;
+          errBox.classList.remove('hidden');
+        }
+      }
     } else {
       el('btnStartNewChat').classList.add('hidden');
+      if (errBox) errBox.classList.add('hidden');
     }
 
     const list = el('chatList');
@@ -1640,17 +1655,128 @@
     renderChatList();
   });
 
-  el('btnStartNewChat').addEventListener('click', () => {
+  async function checkPhoneRegisteredInSupabase(phone) {
+    if (!state.cloudConnected || !state.supabaseUrl || !state.supabaseKey) {
+      return { status: 'offline' };
+    }
+    try {
+      const norm = normalizePhone(phone);
+      const url = `${state.supabaseUrl.replace(/\/$/, '')}/rest/v1/${PRESENCE_TABLE}?phone=eq.${encodeURIComponent(norm)}&select=phone,is_online,last_seen&limit=1`;
+      const res = await fetch(url, {
+        headers: {
+          'apikey': state.supabaseKey,
+          'Authorization': `Bearer ${state.supabaseKey}`
+        }
+      });
+      if (res.status === 404) return { status: 'table_missing' };
+      if (!res.ok) return { status: 'error' };
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        return { status: 'found', record: rows[0] };
+      }
+      return { status: 'not_found' };
+    } catch (e) {
+      return { status: 'offline' };
+    }
+  }
+
+  function showNotRegisteredInviteModal(phone) {
+    const isAr = state.lang === 'ar';
+    const appUrl = 'https://speedchat-app.vercel.app';
+    const intlDigits = toIntlPhone(phone).replace(/[^\d]/g, '');
+    const inviteMsg = isAr
+      ? `أهلاً! تعالى نكلم بعض على تطبيق Speed Chat: ${appUrl}`
+      : `Hey! Join me on Speed Chat: ${appUrl}`;
+    openModal(
+      isAr ? 'الرقم غير مسجل على Speed Chat' : 'Not on Speed Chat',
+      `
+        <div class="text-center space-y-3">
+          <div class="text-4xl">🚫</div>
+          <div dir="ltr" class="inline-block bg-slate-100 border border-slate-200 rounded-xl px-3 py-1.5 font-extrabold text-sm text-slate-800">${escapeHtml(phone)}</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            ${isAr
+              ? 'هذا الرقم غير مسجل حالياً على <b>Speed Chat</b>. لا يمكن فتح محادثة مع رقم غير مسجل — يمكنك إرسال دعوة له للانضمام.'
+              : 'This number is not registered on <b>Speed Chat</b> yet. You can invite them to join.'}
+          </p>
+          <div class="space-y-2 pt-1">
+            <a href="https://wa.me/${encodeURIComponent(intlDigits)}?text=${encodeURIComponent(inviteMsg)}" target="_blank" rel="noopener noreferrer" class="block w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-xs shadow">
+              📲 ${isAr ? 'إرسال دعوة عبر واتساب' : 'Invite via WhatsApp'}
+            </a>
+            <a href="sms:${encodeURIComponent(phone)}?body=${encodeURIComponent(inviteMsg)}" class="block w-full py-2.5 bg-[#007AFF] hover:bg-blue-700 text-white rounded-xl font-extrabold text-xs shadow">
+              ✉️ ${isAr ? 'إرسال دعوة SMS' : 'Invite via SMS'}
+            </a>
+            <button id="btnShareInviteApp" type="button" class="modal-soft-card w-full py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl font-bold text-xs">
+              🔗 ${isAr ? 'مشاركة / نسخ رابط الدعوة' : 'Share / Copy Invite Link'}
+            </button>
+          </div>
+        </div>
+      `
+    );
+    el('btnShareInviteApp').addEventListener('click', () => {
+      if (navigator.share) {
+        navigator.share({ title: 'Speed Chat', text: inviteMsg }).catch(() => {});
+      } else {
+        copyTextSafe(inviteMsg);
+        showToast(isAr ? 'تم نسخ رابط الدعوة' : 'Invite link copied');
+      }
+    });
+  }
+
+  let checkingPhoneNow = false;
+  el('btnStartNewChat').addEventListener('click', async () => {
+    if (checkingPhoneNow) return;
+    const isAr = state.lang === 'ar';
     const raw = el('searchInput').value.trim();
-    const phone = normalizePhone(raw) || arabicDigitsToLatin(raw).replace(/[^\d]/g, '');
-    if (!phone) return;
+    const check = validateRealPhone(raw);
+    if (!check.ok) {
+      showToast(check.msg);
+      return;
+    }
+    const phone = check.value;
+    if (phone === normalizePhone(state.myNumber)) {
+      showToast(isAr ? 'ده رقمك الحالي!' : 'That is your own number!');
+      return;
+    }
+    const existing = state.chats.find(c => normalizePhone(c.phone) === phone);
+    if (existing) {
+      el('searchInput').value = '';
+      renderChatList();
+      openChat(existing.id);
+      return;
+    }
+
+    const btn = el('btnStartNewChat');
+    const oldHtml = btn.innerHTML;
+    checkingPhoneNow = true;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="mx-auto">⏳ ${isAr ? 'جاري التحقق من الرقم...' : 'Checking number...'}</span>`;
+
+    const result = await checkPhoneRegisteredInSupabase(phone);
+
+    checkingPhoneNow = false;
+    btn.disabled = false;
+    btn.innerHTML = oldHtml;
+
+    if (result.status === 'not_found') {
+      showNotRegisteredInviteModal(phone);
+      return;
+    }
+    if (result.status === 'offline' || result.status === 'error') {
+      showToast(isAr ? 'تعذر التحقق من تسجيل الرقم — تأكد من اتصالك بالإنترنت' : 'Could not verify number — check your connection');
+      return;
+    }
+    if (result.status === 'table_missing') {
+      showToast(isAr ? 'جدول user_presence غير مهيأ في Supabase بعد' : 'user_presence table missing in Supabase');
+      return;
+    }
+
     const newChat = {
-      id: 'chat_' + Date.now(),
+      id: 'chat_' + phone,
       phone,
       name: phone,
       saved: false,
       blocked: false,
-      online: false,
+      online: isUserOnlineRecord(result.record),
       unread: 0,
       pin: '',
       pinnedText: '',
@@ -2229,8 +2355,9 @@
         <button id="btnSaveMyNum" type="button" class="w-full bg-emerald-600 text-white py-2 rounded-xl font-bold">${state.lang === 'ar' ? 'حفظ وتثبيت الرقم' : 'Save Number'}</button>
       `);
       el('btnSaveMyNum').addEventListener('click', () => {
-        const val = normalizePhone(el('inpMyNum').value);
-        if (val.length < 8) return showToast(state.lang === 'ar' ? 'أدخل رقم هاتف صحيح' : 'Enter a valid phone number');
+        const chk = validateRealPhone(el('inpMyNum').value);
+        if (!chk.ok) return showToast(chk.msg);
+        const val = chk.value;
         state.myNumber = val;
         if (!state.accounts.includes(val)) state.accounts.unshift(val);
         saveState();
@@ -2294,8 +2421,9 @@
         <button id="btnAddAccSave" type="button" class="w-full bg-emerald-600 text-white py-2 rounded-xl font-bold">${state.lang === 'ar' ? 'إضافة الحساب' : 'Add Account'}</button>
       `);
       el('btnAddAccSave').addEventListener('click', () => {
-        const n = normalizePhone(el('inpNewAcc').value);
-        if (n.length < 8) return showToast(state.lang === 'ar' ? 'أدخل رقم صحيح' : 'Enter a valid number');
+        const chk = validateRealPhone(el('inpNewAcc').value);
+        if (!chk.ok) return showToast(chk.msg);
+        const n = chk.value;
         if (!state.accounts.includes(n)) state.accounts.push(n);
         saveState();
         closeModal();
@@ -3621,8 +3749,9 @@
         <button id="btnDoLogin" type="button" class="w-full py-2.5 bg-[#007AFF] text-white rounded-xl font-bold text-xs">${isAr ? 'دخول للحساب' : 'Log In'}</button>
       `);
       el('btnDoLogin').addEventListener('click', () => {
-        const val = normalizePhone(el('inpLoginPhone').value);
-        if (val.length < 8) return showToast(isAr ? 'أدخل رقم هاتف صحيح' : 'Enter a valid number');
+        const chk = validateRealPhone(el('inpLoginPhone').value);
+        if (!chk.ok) return showToast(chk.msg);
+        const val = chk.value;
         state.myNumber = val;
         if (!state.accounts.includes(val)) state.accounts.unshift(val);
         saveState();
@@ -3642,8 +3771,9 @@
         <button id="btnDoCreateAcc" type="button" class="w-full py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-xs">${isAr ? 'إنشاء وتفعيل الحساب' : 'Create & Switch'}</button>
       `);
       el('btnDoCreateAcc').addEventListener('click', () => {
-        const val = normalizePhone(el('inpCreateAcc').value);
-        if (val.length < 8) return showToast(isAr ? 'أدخل رقم هاتف صحيح' : 'Enter a valid number');
+        const chk = validateRealPhone(el('inpCreateAcc').value);
+        if (!chk.ok) return showToast(chk.msg);
+        const val = chk.value;
         if (!state.accounts.includes(val)) state.accounts.push(val);
         state.myNumber = val;
         saveState();
@@ -3789,33 +3919,51 @@
     });
   });
 
-  // Smart phone validation (blocks fake patterns like 01000000000, 12345678, etc.)
+  // Strict telecom phone validation (Egypt 11 digits with real prefixes + Intl E.164 max 15 digits)
   function validateRealPhone(raw) {
-    const val = normalizePhone(raw);
-    const digits = val.replace(/\D/g, '');
+    const cleaned = arabicDigitsToLatin(raw).replace(/[^\d+]/g, '');
+    const digits = cleaned.replace(/\D/g, '');
     const isAr = state.lang === 'ar';
-    if (!digits || digits.length < 10 || digits.length > 15) {
-      return { ok: false, msg: isAr ? 'أدخل رقم هاتف صحيح (11 رقم لمصر)' : 'Enter a valid phone number (10-15 digits)' };
+
+    if (!digits) {
+      return { ok: false, msg: isAr ? 'أدخل رقم موبايل صحيح.' : 'Enter a valid mobile number.' };
     }
-    // Check Egypt format (01xxxxxxxxx or 201xxxxxxxxx or 00201xxxxxxxxx)
-    let localEg = null;
-    if (/^01[0125]\d{8}$/.test(digits)) localEg = digits;
-    else if (/^201[0125]\d{8}$/.test(digits)) localEg = '0' + digits.slice(2);
-    else if (/^00201[0125]\d{8}$/.test(digits)) localEg = '0' + digits.slice(4);
-    else if (/^01\d{9}$/.test(digits) && !/^01[0125]/.test(digits)) {
-      return { ok: false, msg: isAr ? 'الرقم المصري يجب أن يبدأ بـ 010 أو 011 أو 012 أو 015' : 'Egyptian numbers must start with 010, 011, 012, or 015' };
+
+    // Strict Egyptian mobile checks (including rejecting 012... with more/less than 11 digits)
+    let egCheck = digits;
+    if (egCheck.startsWith('0020')) egCheck = egCheck.slice(4);
+    else if (egCheck.startsWith('20') && !cleaned.startsWith('+')) {
+      if (egCheck.startsWith('201')) egCheck = '0' + egCheck.slice(2);
+    } else if (cleaned.startsWith('+20')) {
+      egCheck = '0' + digits.slice(2);
     }
-    const body = localEg ? localEg.slice(3) : digits.slice(-8);
-    // Reject all same digit or 6+ consecutive identical digits (e.g. 01000000000)
-    if (/(.)\1{5,}/.test(body) || new Set(body.split('')).size <= 2) {
-      return { ok: false, msg: isAr ? 'برجاء إدخال رقم هاتفك الحقيقي وليس رقماً تجريبياً أو مكرراً' : 'Please enter your real phone number, not repeated digits' };
+    if (egCheck.startsWith('01')) {
+      if (!/^01[0125]/.test(egCheck)) {
+        return { ok: false, msg: isAr ? 'كود الشركة غير صحيح — الرقم المصري لازم يبدأ بـ 010 أو 011 أو 012 أو 015.' : 'Invalid Egyptian prefix — must start with 010, 011, 012, or 015.' };
+      }
+      if (egCheck.length !== 11) {
+        return { ok: false, msg: isAr ? `الرقم المصري لازم يكون 11 رقم بالظبط (أنت أدخلت ${egCheck.length} رقم).` : `Egyptian number must be exactly 11 digits (you entered ${egCheck.length}).` };
+      }
+      const egBody = egCheck.slice(3);
+      if (/(.)\1{5,}/.test(egBody) || new Set(egBody.split('')).size <= 2) {
+        return { ok: false, msg: isAr ? 'برجاء إدخال رقم موبايل حقيقي وليس رقماً مكرراً أو تجريبياً.' : 'Please enter a real mobile number, not repeated digits.' };
+      }
+      const egSeqs = ['01234567', '12345678', '23456789', '98765432', '87654321', '76543210'];
+      if (egSeqs.some(s => egBody.includes(s))) {
+        return { ok: false, msg: isAr ? 'برجاء إدخال رقم موبايل حقيقي وليس أرقاماً متسلسلة.' : 'Please enter a real mobile number, not sequential digits.' };
+      }
+      return { ok: true, value: egCheck };
     }
-    // Reject obvious sequential patterns
-    const seqs = ['01234567', '12345678', '23456789', '98765432', '87654321', '76543210'];
-    if (seqs.some(s => body.includes(s))) {
-      return { ok: false, msg: isAr ? 'برجاء إدخال رقم هاتفك الحقيقي وليس أرقاماً متسلسلة' : 'Please enter your real phone number, not sequential digits' };
+
+    // International numbers (E.164: 8 to 15 digits, cannot start with 0)
+    if (digits.length < 8 || digits.length > 15 || digits.startsWith('0')) {
+      return { ok: false, msg: isAr ? 'رقم غير صحيح — الرقم المصري 11 رقم (010/011/012/015)، والدولي بكود الدولة من 8 إلى 15 رقم.' : 'Invalid number — Egypt: 11 digits (010/011/012/015), Intl: 8–15 digits with country code.' };
     }
-    return { ok: true, value: localEg || val };
+    const intlBody = digits.slice(-8);
+    if (/(.)\1{5,}/.test(intlBody) || new Set(intlBody.split('')).size <= 2) {
+      return { ok: false, msg: isAr ? 'برجاء إدخال رقم هاتف حقيقي وليس رقماً مكرراً.' : 'Please enter a real phone number, not repeated digits.' };
+    }
+    return { ok: true, value: cleaned.startsWith('+') ? cleaned : '+' + digits };
   }
 
   function showConfirmPhoneModal(phoneVal, onConfirm) {
